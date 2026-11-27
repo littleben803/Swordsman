@@ -141,11 +141,10 @@ public class GameStringData : Singleton<GameStringData>
     {
         data = new List<GameString>();
 
-        addString( "初章初始" );
+        addString( "新章初始" );
         addString( "前历再续" );
         addString( "战阵重现" );
-//        addString( "回返太虚" );
-        addString( "设定帮助" );
+        addString( "游戏设置" );
 
         addString( "武器店" );
         addString( "饰品店" );
@@ -162,7 +161,7 @@ public class GameStringData : Singleton<GameStringData>
         addString( "空明流转" );
 
         addString( "确定要出发吗？" );
-        addString( "确定要返回标题界面吗？" );
+        addString( "返回标题界面？" );
 
         addString( "给与" );
         addString( "装备" );
@@ -180,7 +179,7 @@ public class GameStringData : Singleton<GameStringData>
         addString( "是否重新开始本关卡游戏？" );
         addString( "是，继承等级金钱，但无法获得当前关卡熟练度。" );
         addString( "否，返回标题界面。" );
-        addString( "感谢您购买本游戏。图片等素材归属原汉堂国际，代码版权归属狐兔网络，其他游戏正在重置中敬请期待。前几名玩家截图以下随机码发送至游戏群管理员可兑换奖励！" );
+        addString( "能坚持到这里您真的非常棒！马村长邀请您来村里坐坐，这里无限供应绝无添加的绿色土鸡蛋！碧游期待着您的到来～" );
 
         addString( "熟练度：" );
         addString( "简单" );

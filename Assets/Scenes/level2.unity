@@ -93852,7 +93852,7 @@ MonoBehaviour:
     referenceId: f64a97fb2b671a341bf805f427beb2b5
   - target: {fileID: 3001}
     propertyPath: m_Sprite
-    referenceId: 9f67df60c3b28d64d80244c17403ff33
+    referenceId: 487d8a0597f817a44bebc281f690631e
   - target: {fileID: 3246}
     propertyPath: m_Sprite
     referenceId: 916c9ec55f8a8194982accbb668bfbf4

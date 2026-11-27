@@ -95,19 +95,19 @@ public sealed class SwordsmanVirtualKeyboardChecks : MonoBehaviour
             GameHelpUI.instance.updateSettingText();
             for ( int i = 0; i < 4; i++ ) yield return null;
             Canvas.ForceUpdateCanvases();
-            Check( studioText.text == GameHelpUI.StudioInformation( traditional ) && studioText.text.Split( '\n' ).Length == 3,
-                "packaged exact studio lines " + traditional );
+            Check( studioText.text == GameHelpUI.StudioInformation( traditional ) &&
+                !studioText.text.Contains( "马村长" ) && !studioText.text.Contains( "馬村長" ),
+                "packaged studio link without village invitation " + traditional );
             Check( !studioText.text.Contains( "（" ) && !studioText.text.Contains( "fox526594" ) && !studioText.text.Contains( "B站" ),
                 "studio excludes instruction and legacy text " + traditional );
-            Check( studioText.preferredWidth <= studioText.rectTransform.rect.width && studioText.preferredHeight <= studioText.rectTransform.rect.height &&
-                studioText.cachedTextGenerator.lineCount == 3, "packaged studio text fits " + traditional );
-            for ( int line = 0; line < 3; line++ )
-            {
-                Vector3 world = studioText.rectTransform.TransformPoint( new Vector3( 0, 16 - line * 16, 0 ) );
-                Check( RectTransformUtility.RectangleContainsScreenPoint( studioButton.GetComponent<RectTransform>(),
-                    RectTransformUtility.WorldToScreenPoint( null, world ) ) == ( line == 0 ),
-                    "homepage line hit region " + line + " traditional " + traditional );
-            }
+            Check( studioText.preferredWidth <= studioText.rectTransform.rect.width && studioText.preferredHeight <= studioText.rectTransform.rect.height,
+                "packaged studio text fits " + traditional );
+            Check( RectTransformUtility.RectangleContainsScreenPoint( studioButton.GetComponent<RectTransform>(),
+                RectTransformUtility.WorldToScreenPoint( null, studioText.rectTransform.position ) ),
+                "homepage line hit region traditional " + traditional );
+            var version = GameHelpUI.instance.transform.Find( "currentVersion" ).GetComponent<Text>();
+            Check( version.text.StartsWith( "Current Version: V" ) && !version.raycastTarget,
+                "current version shown above close " + traditional );
             Capture( traditional ? "studio-traditional" : "studio-simplified" );
             yield return new WaitForSecondsRealtime( 0.2f );
         }

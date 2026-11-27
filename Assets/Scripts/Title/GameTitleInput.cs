@@ -322,6 +322,7 @@ public class GameTitleInput : Singleton<GameTitleInput>
                             return;
                         }
 
+                        SwordsmanAnalytics.Log( SwordsmanAnalytics.TitleNewGameClick );
                         GameUserData.instance.setStage( 0 );
 
                         GameBlackUI.instance.showBlack( 0.5f , onNewGame );
@@ -329,6 +330,7 @@ public class GameTitleInput : Singleton<GameTitleInput>
                     break;
                 case 1:
                     {
+                        SwordsmanAnalytics.Log( SwordsmanAnalytics.TitleContinueGameClick );
                         GameBlackUI.instance.showBlack( 1 , onShowBlackOverLoadGame );
                     }
                     break;
@@ -341,11 +343,13 @@ public class GameTitleInput : Singleton<GameTitleInput>
                             return;
                         }
 
+                        SwordsmanAnalytics.Log( SwordsmanAnalytics.TitleBattleReplayClick );
                         GameBlackUI.instance.showBlack( 0.5f , onLoadBattle );
                     }
                     break;
                 case 3:
                     {
+                        SwordsmanAnalytics.Log( SwordsmanAnalytics.TitleSettingsHelpClick );
                         GameHelpUI.instance.show();
                         GameHelpUI.instance.select( 0 );
                     }

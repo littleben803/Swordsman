@@ -25,6 +25,7 @@ public class GameSLUI : GameUI<GameSLUI>
 
     int selection = 0;
     GameAskUI askUI;
+    Sprite desktopBackground;
 
     public int Selection { get { return selection; } }
     public GameSLType Type { get { return slType; } }
@@ -32,6 +33,27 @@ public class GameSLUI : GameUI<GameSLUI>
 
     public override void initSingleton()
     {
+        Image background = transform.Find( "back" ).GetComponent<Image>();
+        if ( Application.isMobilePlatform )
+        {
+            SwordsmanMobileBackdrop.FillScreen( background );
+        }
+        else if ( background.sprite != null && background.sprite.name == "camp08_t0" )
+        {
+            // Desktop keeps the 16:10 viewport and sees the center of the single wide source.
+            Sprite source = background.sprite;
+            Rect sourceRect = source.rect;
+            RectTransform frame = background.rectTransform;
+            float cropWidth = Mathf.Min( sourceRect.width,
+                Mathf.Round( sourceRect.height * frame.rect.width / frame.rect.height ) );
+            Rect crop = new Rect( sourceRect.x + ( sourceRect.width - cropWidth ) * 0.5f,
+                sourceRect.y, cropWidth, sourceRect.height );
+            desktopBackground = Sprite.Create( source.texture, crop, new Vector2( 0.5f, 0.5f ),
+                source.pixelsPerUnit, 0, SpriteMeshType.FullRect );
+            desktopBackground.name = source.name;
+            background.sprite = desktopBackground;
+        }
+
         for ( int i = 0 ; i < GameDefine.MAX_SAVE ; i++ )
         {
             slot[ i ] = transform.Find( "item" + i ).GetComponent<GameSLUISlot>();
@@ -41,6 +63,11 @@ public class GameSLUI : GameUI<GameSLUI>
         loading = transform.Find( "loading" ).GetComponent<Text>();
 
         askUI = GetComponentInChildren<GameAskUI>();
+    }
+
+    void OnDestroy()
+    {
+        if ( desktopBackground != null ) Destroy( desktopBackground );
     }
 
     void onLoadGame()

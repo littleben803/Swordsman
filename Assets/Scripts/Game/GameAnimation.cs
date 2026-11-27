@@ -116,6 +116,7 @@ public class GameAnimation : MonoBehaviour
 
     public int offsetX;
     public int offsetY;
+    [NonSerialized] public float firstLayerOffsetX;
 
     public Vector2 pivot = new Vector2( 0.0f , 1.0f );
 
@@ -353,7 +354,8 @@ public class GameAnimation : MonoBehaviour
 
         otherGameAnimation = null;
 
-        Resources.UnloadUnusedAssets();
+        // Scene and turn transitions release unused assets. Doing this for every
+        // cleared animation queues many unloads during scripted camera movement.
     }
 
     public void stopAnimation()
@@ -579,7 +581,7 @@ public class GameAnimation : MonoBehaviour
                 trans.SetParent( transform );
                 trans.pivot = pivot;
                 trans.localScale = new Vector3( 1.0f , 1.0f , 1.0f );
-                trans.anchoredPosition = new Vector2( saf1[ f ].saf11[ i ].textureX + offsetX
+                trans.anchoredPosition = new Vector2( saf1[ f ].saf11[ i ].textureX + offsetX + ( i == 0 ? firstLayerOffsetX : 0.0f )
                     , -saf1[ f ].saf11[ i ].textureY + offsetY );
 
 

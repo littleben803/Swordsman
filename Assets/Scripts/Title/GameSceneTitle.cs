@@ -16,15 +16,11 @@ public class GameSceneTitle : Singleton<GameSceneTitle>
 
     private void Start()
     {
-#if UNITY_IPHONE
-        onTitleMovieOver();
-#else
         SwordsmanStartupPrototype.Mark( "title_start" );
         if ( SwordsmanStartupPrototype.Enabled )
             GameMovieManager.instance.playStartupPrototype( "Movie/Title", onTitleMovieOver );
         else
             GameMovieManager.instance.playMovieCenter( "Movie/Title" , onTitleMovieOver );
-#endif
     }
 
     void onTitleMovieOver()

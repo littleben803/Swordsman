@@ -46,6 +46,7 @@ public class GameBattleCursor : Singleton<GameBattleCursor>
 
     bool isMoving = false;
     bool isFollow = false;
+    bool carryHeldMovement;
 
     Transform trans;
 
@@ -92,6 +93,7 @@ public class GameBattleCursor : Singleton<GameBattleCursor>
 
     public void moveTo( int x , int y , bool follow )
     {
+        carryHeldMovement = false;
         posX = x;
         posY = y;
 
@@ -106,7 +108,7 @@ public class GameBattleCursor : Singleton<GameBattleCursor>
     }
 
 
-    public void moveTo( int x , int y , int sx , int sy , bool follow , OnEventOver over , bool delay = false )
+    public void moveTo( int x , int y , int sx , int sy , bool follow , OnEventOver over , bool delay = false , bool carryHeld = false )
     {
 #if UNITY_EDITOR
         Debug.Log( "GameBattleCursor moveTo " + x + " " + y );
@@ -124,6 +126,7 @@ public class GameBattleCursor : Singleton<GameBattleCursor>
         isMoving = true;
 
         isFollow = follow;
+        carryHeldMovement = carryHeld;
 
         onEventOver = over;
 
@@ -141,6 +144,12 @@ public class GameBattleCursor : Singleton<GameBattleCursor>
     {
         if ( !isMoving )
         {
+            return;
+        }
+
+        if ( carryHeldMovement )
+        {
+            updateHeldMovement();
             return;
         }
 
@@ -238,6 +247,34 @@ public class GameBattleCursor : Singleton<GameBattleCursor>
             }
         }
 
+    }
+
+    void updateHeldMovement()
+    {
+        float remainingTime = Time.deltaTime;
+        int completedCells = 0;
+        while ( isMoving && carryHeldMovement && remainingTime > 0.0f && completedCells < 16 )
+        {
+            float xTime = posXSpeed > 0 ? Mathf.Abs( moveToXReal - posXReal ) / posXSpeed : 0.0f;
+            float yTime = posYSpeed > 0 ? Mathf.Abs( moveToYReal - posYReal ) / posYSpeed : 0.0f;
+            float usedTime = Mathf.Min( remainingTime, Mathf.Max( xTime, yTime ) );
+            if ( usedTime <= 0.0f ) break;
+            posXReal = Mathf.MoveTowards( posXReal, moveToXReal, posXSpeed * usedTime );
+            posYReal = Mathf.MoveTowards( posYReal, moveToYReal, posYSpeed * usedTime );
+            if ( usedTime + 0.000001f >= xTime ) posXReal = moveToXReal;
+            if ( usedTime + 0.000001f >= yTime ) posYReal = moveToYReal;
+            remainingTime -= usedTime;
+            updatePosition();
+
+            if ( posXReal != moveToXReal || posYReal != moveToYReal ) break;
+
+            posX = moveToX;
+            posY = moveToY;
+            isMoving = false;
+            time = 0.0f;
+            completedCells++;
+            if ( onEventOver != null ) onEventOver();
+        }
     }
 
     public void show( int s = 0 )

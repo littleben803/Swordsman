@@ -19,10 +19,31 @@ public class GameImageText : Text
     int showIndex = 0;
     bool isOver = false;
     float time = 0.0f;
+#if !UNITY_IOS || UNITY_EDITOR
     int line = 0;
+#endif
 
     bool isStopLine = false;
     float playbackRate = 1.0f;
+
+#if UNITY_IOS && !UNITY_EDITOR
+    readonly TextGenerator pageGenerator = new TextGenerator();
+
+    static bool IsAsciiLetter( char c )
+    {
+        return ( c >= 'A' && c <= 'Z' ) || ( c >= 'a' && c <= 'z' );
+    }
+
+    bool ExceedsMobilePage( string candidate )
+    {
+        TextGenerationSettings settings = GetGenerationSettings(
+            new Vector2( GetPixelAdjustedRect().size.x, 0.0f ) );
+        settings.verticalOverflow = VerticalWrapMode.Overflow;
+        float height = pageGenerator.GetPreferredHeight( candidate, settings ) / pixelsPerUnit;
+        return pageGenerator.lineCount > 3 ||
+            height > rectTransform.rect.height - 8.0f;
+    }
+#endif
 
     public bool IsStopLine { get { return isStopLine; } }
     public bool IsOver { get { return isOver; } }
@@ -51,7 +72,9 @@ public class GameImageText : Text
         speed = 0.1f;
         time = 0.0f;
         showIndex = 0;
+#if !UNITY_IOS || UNITY_EDITOR
         line = 0;
+#endif
         isStopLine = false;
         playbackRate = rate;
     }
@@ -83,6 +106,34 @@ public class GameImageText : Text
             return;
         }
 
+#if UNITY_IOS && !UNITY_EDITOR
+        if ( showIndex > 1 && ExceedsMobilePage( text1.Substring( 0, showIndex ) ) )
+        {
+            int visibleLength = showIndex - 1;
+            int consumed = text1[ showIndex - 1 ] == '\n' ? showIndex : visibleLength;
+            // Keep an English word together when it fits on the next page.
+            if ( consumed == visibleLength && visibleLength > 0 &&
+                IsAsciiLetter( text1[ visibleLength ] ) &&
+                IsAsciiLetter( text1[ visibleLength - 1 ] ) )
+            {
+                int space = text1.LastIndexOf( ' ', visibleLength - 1 );
+                if ( space >= 0 && visibleLength - space <= 32 )
+                    visibleLength = consumed = space + 1;
+            }
+            // A newline at the boundary is represented by the page change.
+            text = text1.Substring( 0, visibleLength );
+            text1 = text1.Substring( consumed );
+            showIndex = 0;
+            isStopLine = true;
+            gameAnimation.offsetX = (int)( ( uiVertex.position.x + 20 ) / 2.0f );
+            gameAnimation.offsetY = (int)( ( uiVertex.position.y + 20 ) / 2.0f );
+            gameAnimation.playAnimation( 27, 41 );
+            return;
+        }
+
+        text = text1.Substring( 0, showIndex );
+#else
+
         if ( showIndex > 20 &&
             uiVertex.position.y < 20 && uiVertex.position.x > 500 )
         {
@@ -109,6 +160,7 @@ public class GameImageText : Text
             gameAnimation.offsetY = (int)( ( uiVertex.position.y + 20 ) / 2.0f );
             gameAnimation.playAnimation( 27 , 41 );
         }
+#endif
 
     }
 
@@ -119,6 +171,8 @@ public class GameImageText : Text
             isStopLine = false;
             gameAnimation.stopAnimation();
             gameAnimation.clearAnimation();
+            time = 0.0f;
+            updateText();
             return;
         }
 

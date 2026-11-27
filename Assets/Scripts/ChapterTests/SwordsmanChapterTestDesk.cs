@@ -69,7 +69,7 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
 
     readonly Interlude[] interludes = new Interlude[GameDefine.MAX_STAGE];
 
-#if SWORDSMAN_CHAPTER_TESTS_LARGE_WINDOW && UNITY_STANDALONE_OSX
+#if SWORDSMAN_CHAPTER_TESTS_LARGE_WINDOW && (UNITY_STANDALONE_OSX || UNITY_STANDALONE_WIN)
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
     static void ApplyLargeWindow()
     {
@@ -279,7 +279,7 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         selected = Mathf.Clamp( index, 0, Catalog.entries.Length - 1 );
         selectedRpg = 0;
         selectedLevel = Catalog.entries[selected].suggestedLevel; RefreshCache();
-
+        message = "已选择章节；请选择测试入口。";
     }
 
     void MenuInput()
@@ -297,7 +297,8 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         Interlude options = GetInterlude( selected );
         string mode = Input.GetKeyDown( KeyCode.Return ) ? "opening" : Input.GetKeyDown( KeyCode.B ) ? "battle" : Input.GetKeyDown( KeyCode.V ) ? "inspect" :
             Input.GetKeyDown( KeyCode.R ) && options.rpg.Count > 0 ? "rpg" :
-            Input.GetKeyDown( KeyCode.I ) && options.innNextStage >= 0 ? "inn" : null;
+            Input.GetKeyDown( KeyCode.I ) && options.innNextStage >= 0 ? "inn" :
+            Input.GetKeyDown( KeyCode.C ) && selected != 34 ? "camp-preview" : null;
         if ( clicked ) nextPointerAction = Time.unscaledTime + 0.25f;
         if ( clicked )
         {
@@ -319,6 +320,7 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
             if ( options.rpg.Count > 1 && new Rect( 1178, 312, 52, 36 ).Contains( mouse ) )
                 selectedRpg = ( selectedRpg + 1 ) % options.rpg.Count;
             if ( options.innNextStage >= 0 && ActionRect( 4 ).Contains( mouse ) ) mode = "inn";
+            if ( selected != 34 && ActionRect( 5 ).Contains( mouse ) ) mode = "camp-preview";
         }
         if ( mode != null ) StartCoroutine( Enter( Catalog.entries[selected], selectedLevel, mode, selectedRpg ) );
     }
@@ -343,7 +345,7 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
     {
         if ( busy ) yield break;
         SwordsmanChapterTestMock.BeginEntry();
-        if ( mode == "rpg" || mode == "inn" )
+        if ( mode == "rpg" || mode == "inn" || mode == "camp-preview" )
         {
             yield return EnterInterlude( preset, level, mode, rpgIndex );
             yield break;
@@ -403,7 +405,9 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
     {
         var options = GetInterlude( preset.stage );
         bool inn = mode == "inn";
-        if ( inn ? options.innNextStage < 0 : index < 0 || index >= options.rpg.Count )
+        bool campPreview = mode == "camp-preview";
+        if ( campPreview ? preset.stage == 34 :
+             inn ? options.innNextStage < 0 : index < 0 || index >= options.rpg.Count )
         {
             LaunchError = "本幕没有该场景入口。";
             message = LaunchError;
@@ -412,10 +416,14 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         }
         SetMenu( false ); Time.timeScale = 1; busy = true; seekBattle = false; captureRequested = false; CheckpointCaptured = false;
         LaunchError = null; Mode = mode; activePreset = preset; activeLevel = level; selected = preset.stage; selectedLevel = level;
-        GameSceneType scene = inn ? GameSceneType.Camp : GameSceneType.Rpg;
+        GameSceneType scene = inn || campPreview ? GameSceneType.Camp : GameSceneType.Rpg;
         if ( !Run( () => {
             SwordsmanChapterTestSession.Apply( preset, level );
-            if ( inn )
+            if ( campPreview )
+            {
+                GameSceneManager.instance.loadScene( scene, GameSceneLoadMode.Count );
+            }
+            else if ( inn )
             {
                 GameCampScript camp = GameCampData.instance.getData( preset.stage );
                 GameUserData.instance.setNextStage( options.innNextStage );
@@ -439,7 +447,8 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         busy = false;
         if ( SceneManager.GetActiveScene().buildIndex != (int)scene || GameSceneManager.instance.IsLoading )
         { LaunchError = "场景加载超时。"; message = LaunchError; yield break; }
-        message = inn ? "已进入客栈休息场景，F9 返回选幕。" : "已进入 RPG 场景，可以按原流程逛店。F9 返回选幕。";
+        message = campPreview ? "已进入营地画面，F9 返回选幕。" :
+            inn ? "已进入客栈休息场景，F9 返回选幕。" : "已进入 RPG 场景，可以按原流程逛店。F9 返回选幕。";
         Debug.Log( "SWORDSMAN_CHAPTER_TEST_INTERLUDE stage=" + preset.stage + " mode=" + mode +
             " scene=" + scene + " town=" + GameUserData.instance.Town );
     }
@@ -454,7 +463,7 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         // Returning from a test should reveal the title behind the desk, not pause its movie.
         if ( GameMovieManager.instance != null && GameMovieManager.instance.IsPlaying ) GameMovieManager.instance.onClick();
         while ( !TitleMenuReady() && Time.realtimeSinceStartup < deadline ) yield return null;
-        busy = false; activePreset = null; RefreshCache(); SetMenu( true );
+        busy = false; activePreset = null; RefreshCache(); message = "已返回选幕；请选择测试入口。"; SetMenu( true );
     }
 
     static Rect ActionRect( int row, bool rpg = false )
@@ -486,6 +495,12 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         selectedStyle = new GUIStyle( buttonStyle ) { fontStyle = FontStyle.Bold };
         summaryStyle = new GUIStyle( labelStyle ) { fontSize = 19, wordWrap = false };
         presetStyle = new GUIStyle( smallStyle ) { fontSize = 13, wordWrap = true };
+#if UNITY_IOS && !UNITY_EDITOR
+        Font chineseFont = SwordsmanIosChineseFont.Font;
+        if ( chineseFont != null )
+            foreach ( GUIStyle style in new[] { titleStyle, labelStyle, smallStyle, buttonStyle, pageStyle, toggleStyle,
+                mockStatusStyle, chapterStyle, selectedStyle, summaryStyle, presetStyle } ) style.font = chineseFont;
+#endif
     }
 
     static void DrawButton( Rect rect, string text, GUIStyle style, Color background )
@@ -574,8 +589,10 @@ public sealed class SwordsmanChapterTestDesk : MonoBehaviour
         DrawButton( new Rect( 1178, 312, 52, 36 ), rpgPage, pageStyle, GUI.enabled ? new Color( 1, 0.231f, 0.188f ) : disabledButton );
         GUI.enabled = options.innNextStage >= 0;
         DrawButton( ActionRect( 4 ), "客栈休息 [I]", buttonStyle, GUI.enabled ? actionBlue : disabledButton );
+        GUI.enabled = preset.stage != 34;
+        DrawButton( ActionRect( 5 ), GUI.enabled ? "营地画面 [C]" : "原版 camp34 资源缺失", buttonStyle,
+            GUI.enabled ? actionBlue : disabledButton );
         GUI.enabled = true;
-        if ( preset.stage == 34 ) GUI.Label( new Rect( 930, 400, 300, 38 ), "本幕原版 camp34 资源缺失\n请用战斗起点；营地读取未通过", presetStyle );
         GUI.Label( new Rect( 930, 444, 300, 24 ), "生存辅助 · 我方可控角色", smallStyle );
         GUI.Label( new Rect( 930, 512, 300, 24 ), "角色能力与装备", smallStyle );
         GUI.Label( new Rect( 930, 620, 300, 24 ), "地图辅助", smallStyle );

@@ -11,7 +11,15 @@ using UnityEngine.SceneManagement;
 public static class SwordsmanDialogueValidation
 {
     const string Key = "Swordsman.DialogueSpeed.Check";
-    const string Output = "Logs/dialogue-speed-20261116";
+    static string Output
+    {
+        get
+        {
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf( args, "-swordsman-dialogue-output" );
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : "Logs/dialogue-speed-20261116";
+        }
+    }
     static readonly Stack<IEnumerator> stack = new Stack<IEnumerator>();
     static SwordsmanDialogueVerification.Preferences prefs;
     static double deadline;

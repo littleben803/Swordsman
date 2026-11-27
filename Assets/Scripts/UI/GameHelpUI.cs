@@ -1,5 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+using System;
+using System.Runtime.InteropServices;
+#endif
 
 public class GameHelpUI : GameUI<GameHelpUI>
 {
@@ -7,24 +12,31 @@ public class GameHelpUI : GameUI<GameHelpUI>
     public static string StudioInformation( bool traditional )
     {
         return traditional
-            ? "點擊訪問「Biyou Village Studio」\n馬村長歡迎您加入「碧遊村」\n微信：27771640"
-            : "点击访问「Biyou Village Studio」\n马村长欢迎您加入「碧游村」\n微信：27771640";
+            ? "點擊訪問「Biyou Village Studio」"
+            : "点击访问「Biyou Village Studio」";
     }
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+    [DllImport( "SwordsmanMenuBar" )]
+    static extern IntPtr SwordsmanMenuVersionString();
+#endif
     public const int DialogueSelection = 1;
-    public const int LanguageSelection = 2;
-    public const int KeyboardSelection = 3;
-    public const int ShrinkSelection = 4;
-    public const int GrowSelection = 5;
-    public const int CloseSelection = 6;
-    readonly Text[] text = new Text[7];
+    public const int GameSpeedSelection = 2;
+    public const int LanguageSelection = 3;
+    public const int KeyboardSelection = 4;
+    public const int ShrinkSelection = 5;
+    public const int GrowSelection = 6;
+    public const int CloseSelection = 7;
+    readonly Text[] text = new Text[8];
     int selection;
     Color color;
     Text setting00;
     Text setting10;
     Text keyboardValue;
     Text dialogueValue;
+    Text gameSpeedValue;
     Text sizeLabel;
     Text studioInformation;
+    Text currentVersion;
     readonly Button[] sizeButtons = new Button[2];
     readonly Button[] difficultyButtons = new Button[2];
 
@@ -34,9 +46,10 @@ public class GameHelpUI : GameUI<GameHelpUI>
     {
         Image background = transform.Find( "back" ).GetComponent<Image>();
         background.sprite = SwordsmanHd4xSpriteResolver.Resolve( background.sprite );
-        CreateDialogueRow();
+        CreateSpeedRows();
         text[0] = transform.Find( "setting0/text" ).GetComponent<Text>();
         text[DialogueSelection] = transform.Find( "dialogue/text" ).GetComponent<Text>();
+        text[GameSpeedSelection] = transform.Find( "gameSpeed/text" ).GetComponent<Text>();
         text[LanguageSelection] = transform.Find( "setting1/text" ).GetComponent<Text>();
         text[KeyboardSelection] = transform.Find( "keyboard/text" ).GetComponent<Text>();
         text[ShrinkSelection] = transform.Find( "setting20" ).GetComponent<Text>();
@@ -46,8 +59,22 @@ public class GameHelpUI : GameUI<GameHelpUI>
         setting10 = transform.Find( "setting10" ).GetComponent<Text>();
         keyboardValue = transform.Find( "keyboardValue" ).GetComponent<Text>();
         dialogueValue = transform.Find( "dialogueValue" ).GetComponent<Text>();
+        gameSpeedValue = transform.Find( "gameSpeedValue" ).GetComponent<Text>();
         sizeLabel = transform.Find( "setting2/text" ).GetComponent<Text>();
         studioInformation = transform.Find( "buttonB/text" ).GetComponent<Text>();
+        studioInformation.rectTransform.anchoredPosition = Vector2.zero;
+        studioInformation.rectTransform.sizeDelta = new Vector2( 284, 20 );
+        var versionObject = new GameObject( "currentVersion", typeof(RectTransform), typeof(Text) );
+        versionObject.transform.SetParent( transform, false );
+        currentVersion = versionObject.GetComponent<Text>();
+        currentVersion.font = studioInformation.font;
+        currentVersion.fontSize = 12;
+        currentVersion.color = studioInformation.color;
+        currentVersion.alignment = TextAnchor.MiddleCenter;
+        currentVersion.raycastTarget = false;
+        currentVersion.rectTransform.localScale = Vector3.one * 0.5f;
+        currentVersion.rectTransform.anchoredPosition = new Vector2( 0, -49 );
+        currentVersion.rectTransform.sizeDelta = new Vector2( 440, 28 );
         sizeButtons[0] = transform.Find( "setting20" ).GetComponent<Button>();
         sizeButtons[1] = transform.Find( "setting21" ).GetComponent<Button>();
         difficultyButtons[0] = transform.Find( "setting0" ).GetComponent<Button>();
@@ -55,13 +82,24 @@ public class GameHelpUI : GameUI<GameHelpUI>
         color = text[0].color;
     }
 
-    void CreateDialogueRow()
+    void CreateSpeedRows()
     {
         // Reuse the authored row styling at runtime; scene/Prefab GUIDs and saved UI bindings stay intact.
+        CreateSpeedRow( "dialogue", "dialogueValue", onDialogueSpeed );
+        CreateSpeedRow( "gameSpeed", "gameSpeedValue", onGameSpeed );
+        MoveY( "setting0", 60 ); MoveY( "setting00", 60 );
+        MoveY( "dialogue", 45 ); MoveY( "dialogueValue", 45 );
+        MoveY( "gameSpeed", 30 ); MoveY( "gameSpeedValue", 30 );
+        MoveY( "setting1", 15 ); MoveY( "setting10", 15 );
+        MoveY( "keyboard", 0 ); MoveY( "keyboardValue", 0 );
+    }
+
+    void CreateSpeedRow( string labelName, string valueName, UnityAction action )
+    {
         var row = Instantiate( transform.Find( "setting1" ).gameObject, transform, false );
-        row.name = "dialogue";
+        row.name = labelName;
         var value = Instantiate( transform.Find( "setting10" ).gameObject, transform, false );
-        value.name = "dialogueValue";
+        value.name = valueName;
         foreach ( var node in new[] { row, value } )
         {
             foreach ( var label in node.GetComponentsInChildren<GameLocalization>( true ) ) Destroy( label );
@@ -70,12 +108,8 @@ public class GameHelpUI : GameUI<GameHelpUI>
             button.transition = Selectable.Transition.None;
             var graphic = node.GetComponent<Graphic>();
             if ( graphic != null ) { graphic.raycastTarget = true; button.targetGraphic = graphic; }
-            button.onClick = new Button.ButtonClickedEvent(); button.onClick.AddListener( onDialogueSpeed );
+            button.onClick = new Button.ButtonClickedEvent(); button.onClick.AddListener( action );
         }
-        MoveY( "setting0", 52 ); MoveY( "setting00", 52 );
-        MoveY( "dialogue", 35 ); MoveY( "dialogueValue", 35 );
-        MoveY( "setting1", 18 ); MoveY( "setting10", 18 );
-        MoveY( "keyboard", 1 ); MoveY( "keyboardValue", 1 );
     }
 
     void MoveY( string name, float y )
@@ -87,6 +121,16 @@ public class GameHelpUI : GameUI<GameHelpUI>
     public override void onShow()
     {
         updateSettingText();
+        currentVersion.text = GetCurrentVersionText();
+    }
+
+    static string GetCurrentVersionText()
+    {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        IntPtr value = SwordsmanMenuVersionString();
+        if ( value != IntPtr.Zero ) return "Current Version: " + Marshal.PtrToStringAnsi( value );
+#endif
+        return "Current Version: V" + Application.version;
     }
 
     public void select( int index )
@@ -105,6 +149,7 @@ public class GameHelpUI : GameUI<GameHelpUI>
         {
             case 0: onSetting0(); break;
             case DialogueSelection: onDialogueSpeed(); break;
+            case GameSpeedSelection: onGameSpeed(); break;
             case LanguageSelection: onSetting1(); break;
             case KeyboardSelection: onKeyboardToggle(); break;
             case ShrinkSelection: onSetting20(); break;
@@ -152,6 +197,13 @@ public class GameHelpUI : GameUI<GameHelpUI>
         GameSetting.instance.save(); updateSettingText();
     }
 
+    public void onGameSpeed()
+    {
+        select( GameSpeedSelection );
+        GameSetting.instance.cycleGameSpeed();
+        updateSettingText();
+    }
+
     public void onSetting20() { resizeKeyboard( -0.1f , ShrinkSelection ); }
     public void onSetting21() { resizeKeyboard( 0.1f , GrowSelection ); }
 
@@ -176,6 +228,8 @@ public class GameHelpUI : GameUI<GameHelpUI>
         setting10.text = traditional ? "繁體" : "简体";
         text[DialogueSelection].text = traditional ? "對話速度" : "对话速度";
         dialogueValue.text = GameSetting.instance.fastDialogue ? "快速" : "正常";
+        text[GameSpeedSelection].text = traditional ? "遊戲速度" : "游戏速度";
+        gameSpeedValue.text = new[] { "1×", "1.25×", "1.5×", "2×" }[GameSetting.instance.gameSpeedIndex];
         text[KeyboardSelection].text = traditional ? "虛擬鍵盤" : "虚拟键盘";
         keyboardValue.text = GameSetting.instance.virtualKeyboardEnabled
             ? ( traditional ? "打開" : "打开" ) : ( traditional ? "關閉" : "关闭" );
@@ -198,6 +252,7 @@ public class GameHelpUI : GameUI<GameHelpUI>
         for ( int i = 0; i < text.Length; i++ ) text[i].color = opacity( selection == i ? 1.0f : 0.7f );
         setting00.color = text[0].color;
         dialogueValue.color = text[DialogueSelection].color;
+        gameSpeedValue.color = text[GameSpeedSelection].color;
         setting10.color = text[LanguageSelection].color;
         keyboardValue.color = text[KeyboardSelection].color;
         sizeLabel.color = opacity( selection == ShrinkSelection || selection == GrowSelection ? 1.0f : 0.7f );
@@ -215,5 +270,9 @@ public class GameHelpUI : GameUI<GameHelpUI>
 
     public void onClick7() { unShow(); }
     // Existing scene button binding. A fixed HTTPS homepage, opened only on an explicit click.
-    public void onClickB() { Application.OpenURL( StudioHomepageUrl ); }
+    public void onClickB()
+    {
+        SwordsmanAnalytics.Log( SwordsmanAnalytics.SettingsStudioWebsiteClick );
+        Application.OpenURL( StudioHomepageUrl );
+    }
 }

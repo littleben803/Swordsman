@@ -53,8 +53,17 @@ public static partial class SwordsmanHd4xSpriteResolver
         EnsureBundleLoaded();
         Sprite[] sprites = bundle.LoadAssetWithSubAssets<Sprite>(entry.bundlePath);
         result = Array.Find(sprites, sprite => sprite != null && string.Equals(sprite.name, entry.spriteName, StringComparison.OrdinalIgnoreCase));
+        bool worldSizeMatches = result != null &&
+            Vector2.Distance(result.rect.size / result.pixelsPerUnit, entry.worldSize) <= 0.001f;
+        int wideWidth, wideHeight;
+        float leftExtension;
+        if (!worldSizeMatches && result != null &&
+            SwordsmanCampWideArt.TryGetBySpriteName(entry.spriteName, out wideWidth, out wideHeight, out leftExtension))
+            worldSizeMatches = Mathf.Approximately(result.rect.width, wideWidth) &&
+                Mathf.Approximately(result.rect.height, wideHeight) &&
+                Mathf.Approximately(result.rect.height / result.pixelsPerUnit, entry.worldSize.y);
         if (result == null || !Mathf.Approximately(result.pixelsPerUnit, entry.pixelsPerUnit) ||
-            Vector2.Distance(result.rect.size / result.pixelsPerUnit, entry.worldSize) > 0.001f ||
+            !worldSizeMatches ||
             Vector2.Distance(result.pivot / result.pixelsPerUnit, entry.worldPivot) > 0.001f ||
             Vector4.Distance(result.border / result.pixelsPerUnit, entry.worldBorder) > 0.001f)
             throw RequiredResourceFailure("Reference Sprite is missing or its geometry differs: " + id);

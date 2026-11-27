@@ -74,6 +74,7 @@ public static partial class SwordsmanHd4xBuild
         public string path;
         public string dependencyHash;
         public Rect rect;
+        public Rect outputRect;
         public Vector2 pivot;
         public Vector4 border;
         public float ppu;
@@ -208,7 +209,9 @@ public static partial class SwordsmanHd4xBuild
             string path = sprite.path;
             geometry.Add( new HdCacheSpriteDescription {
                 name = sprite.name, path = path, dependencyHash = sprite.dependencyHash,
-                rect = sprite.rect, pivot = sprite.pivot, border = sprite.border, ppu = sprite.pixelsPerUnit,
+                rect = sprite.rect,
+                outputRect = atlas.HasValue ? GetAtlasRect( sprite, atlas.Value ) : new Rect(),
+                pivot = sprite.pivot, border = sprite.border, ppu = sprite.pixelsPerUnit,
             } );
         }
         var description = new HdCacheInputDescription {

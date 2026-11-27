@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using System.Collections;
 using System.Collections.Generic;
 
-// Default macOS company startup cover; no scene or splash settings change.
+// Company startup cover for graphical desktop and mobile players.
 public sealed class SwordsmanStartupPrototype : MonoBehaviour
 {
     static SwordsmanStartupPrototype instance;
@@ -40,7 +40,7 @@ public sealed class SwordsmanStartupPrototype : MonoBehaviour
     {
         get
         {
-#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX || UNITY_IOS || UNITY_ANDROID
             return true;
 #else
             return false;

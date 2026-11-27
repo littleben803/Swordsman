@@ -4,8 +4,9 @@
 
 ## 开发环境
 
-- Unity：`2021.3.16f1c1`
-- 主要目标平台：macOS
+- Unity：`6000.3.28f1`
+- 主要目标平台：macOS；PC（macOS/Windows）默认窗口 `2560×1600`
+- 海外发行名及 macOS 窗口标题：`Swordsman: Heaven’s Fall`
 - UI：Unity UI (`com.unity.ugui`)
 - 项目入口目录：仓库根目录
 
@@ -27,12 +28,9 @@
 
 ## Debug 构建
 
-在 Unity 的 **File > Build Settings** 中选择 macOS，并按上述顺序加入四个主场景。开发调试构建应启用：
+使用 `SwordsmanMacBuild.BuildDevelopmentPlayerChapterTestsAllChapters` 构建唯一 macOS Development 应用。脚本固定四场景顺序、Universal 架构及 `Builds/macOS/Swordsman-ChapterTests-AllChapters.app` 输出路径；完整命令和验收标准见 [验证指南](docs/verification.md)。`Builds/` 已被 Git 忽略，不应提交。
 
-- Development Build
-- Script Debugging（需要脚本调试时）
-
-构建产物统一输出到 `Builds/`。该目录已被 Git 忽略，不应提交到仓库。
+官网 macOS Release 使用独立入口 `SwordsmanMacBuild.BuildReleasePlayer` 和 `Builds/macOS/Release/Swordsman-Heavens-Fall.app`；签名、公证和跨平台发行文件命名见 [macOS 发布流程](docs/macos-release.md)。
 
 ## 目录结构
 
@@ -74,5 +72,5 @@ Swordsman/
 ## 当前说明
 
 - Unity `EditorBuildSettings` 当前未预置场景列表，执行手动构建时需按本文顺序添加主场景。
-- `companyName`、应用标识符和发布签名尚未作为正式发布配置确定。
+- macOS/iOS 已统一使用显式 Bundle ID `com.ideaboxapps.swordsman`；`companyName` 仍为旧值。macOS 官网 Release 的签名与公证状态见 [macOS 发布流程](docs/macos-release.md)。
 - `LICENSE` 文件不替代第三方代码、游戏内容、商标及素材各自适用的授权或权利声明。

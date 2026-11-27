@@ -56,6 +56,27 @@ public class GameSetting : SingletonNew< GameSetting >
     public bool virtualKeyboardEnabled;
     public bool fastDialogue;
     public float DialogueSpeedMultiplier { get { return fastDialogue ? 1.5f : 1.0f; } }
+    public int gameSpeedIndex;
+    public float GameSpeedMultiplier
+    {
+        get
+        {
+            switch ( gameSpeedIndex )
+            {
+                case 1: return 1.25f;
+                case 2: return 1.5f;
+                case 3: return 2.0f;
+                default: return 1.0f;
+            }
+        }
+    }
+
+    public void cycleGameSpeed()
+    {
+        gameSpeedIndex = ( gameSpeedIndex + 1 ) % 4;
+        if ( Time.timeScale > 0.0f ) Time.timeScale = GameSpeedMultiplier;
+        save();
+    }
 
     public static bool VirtualKeyboardDefault
     {
@@ -95,6 +116,7 @@ public class GameSetting : SingletonNew< GameSetting >
         PlayerPrefs.SetFloat( "touchScale" , touchScale );
         PlayerPrefs.SetInt( "virtualKeyboardEnabled" , virtualKeyboardEnabled ? 1 : 0 );
         PlayerPrefs.SetInt( "fastDialogue", fastDialogue ? 1 : 0 );
+        PlayerPrefs.SetInt( "gameSpeedIndex", gameSpeedIndex );
 
         PlayerPrefs.SetInt( "location" , (int)location );
         PlayerPrefs.SetInt( "mode" , (int)mode );
@@ -111,6 +133,7 @@ public class GameSetting : SingletonNew< GameSetting >
         touchScale = PlayerPrefs.GetFloat( "touchScale" , 1.0f );
         virtualKeyboardEnabled = PlayerPrefs.GetInt( "virtualKeyboardEnabled" , VirtualKeyboardDefault ? 1 : 0 ) != 0;
         fastDialogue = PlayerPrefs.GetInt( "fastDialogue", 0 ) != 0;
+        gameSpeedIndex = Mathf.Clamp( PlayerPrefs.GetInt( "gameSpeedIndex", 0 ), 0, 3 );
 
         location = (GameLocation)PlayerPrefs.GetInt( "location" , 0 );
         mode = (GameMode)PlayerPrefs.GetInt( "mode" , 0 );
@@ -150,6 +173,7 @@ public class GameSetting : SingletonNew< GameSetting >
 		initGameSetting();
 
 		load();
+        if ( Time.timeScale > 0.0f ) Time.timeScale = GameSpeedMultiplier;
 	}
 
 	bool inited = false;

@@ -6,6 +6,23 @@ public static class GameVirtualKeyboardSkin
 {
     static Sprite pad, buttonA, buttonB;
 
+    public static void ApplyMobileSafeInsets( Transform root, bool left, float touchScale )
+    {
+#if UNITY_IOS && !UNITY_EDITOR
+        Canvas canvas = root.GetComponentInParent<Canvas>();
+        if ( canvas == null ) return;
+        float canvasScale = canvas.rootCanvas.scaleFactor;
+        if ( canvasScale <= 0.0f ) return;
+        // Insets refer to the visible PNG edges. The art has transparent margins.
+        const float padArtInset = 30.0f; // 270 * about 11% transparent border
+        const float buttonArtInset = 8.0f; // 96 * about 8% transparent border
+        float visibleEdge = left ? padArtInset : 54.0f - ( 48.0f - buttonArtInset );
+        ((RectTransform)root).anchoredPosition = new Vector2(
+            left ? 22.0f - visibleEdge * touchScale : -22.0f + visibleEdge * touchScale,
+            22.0f - visibleEdge * touchScale );
+#endif
+    }
+
     public static void ApplyLeft( Transform root )
     {
         if ( pad == null ) pad = Resources.Load<Sprite>( "VirtualKeyboard/Bronze/DPad" );
@@ -15,19 +32,22 @@ public static class GameVirtualKeyboardSkin
         control.GetComponent<Image>().sprite = pad;
         // Opacity is carried by the PNG: translucent faces and more solid metal details.
         control.GetComponent<Image>().color = Color.white;
-        // Match visible left/bottom padding to the existing B-right/A-bottom padding.
-        // Keep the 230x230 input rect and its center dead zone; only move it with the artwork.
-        control.GetComponent<RectTransform>().anchoredPosition = new Vector2( 101.44f, 99.39f );
+        var rect = control.GetComponent<RectTransform>();
+        rect.sizeDelta = new Vector2( 270, 270 );
+        rect.anchoredPosition = new Vector2( 135, 135 );
+        var feedback = control.GetComponent<GameVirtualKeyboardPadFeedback>();
+        if ( feedback == null ) feedback = control.gameObject.AddComponent<GameVirtualKeyboardPadFeedback>();
+        feedback.SetSprite( pad );
     }
 
     public static void ApplyRight( Transform root )
     {
         if ( buttonA == null ) buttonA = Resources.Load<Sprite>( "VirtualKeyboard/Bronze/A" );
         if ( buttonB == null ) buttonB = Resources.Load<Sprite>( "VirtualKeyboard/Bronze/B" );
-        ApplyButton( root.Find( "ButtonA" ), buttonA, new Vector2( -111, 45 ) );
-        ApplyButton( root.Find( "ButtonB" ), buttonB, new Vector2( -45, 111 ) );
-        ApplyLabeledButton( root.Find( "ButtonA" ), "Ent", 0 );
-        ApplyLabeledButton( root.Find( "ButtonB" ), "Esc", 0 );
+        ApplyButton( root.Find( "ButtonA" ), buttonA, new Vector2( -132, 54 ) );
+        ApplyButton( root.Find( "ButtonB" ), buttonB, new Vector2( -54, 132 ) );
+        ApplyLabeledButton( root.Find( "ButtonA" ), "OK", 0 );
+        ApplyLabeledButton( root.Find( "ButtonB" ), "ESC", 0 );
         ApplyButton( root.Find( "ButtonC" ), buttonA, Vector2.zero );
         ApplyButton( root.Find( "ButtonD" ), buttonA, Vector2.zero );
         ApplyLabeledButton( root.Find( "ButtonC" ), "", 1 );
@@ -36,10 +56,10 @@ public static class GameVirtualKeyboardSkin
 
     public static void LayoutRight( Transform root, bool paging )
     {
-        ((RectTransform)root.Find( "ButtonA" )).anchoredPosition = paging ? new Vector2( -45, 45 ) : new Vector2( -111, 45 );
-        ((RectTransform)root.Find( "ButtonB" )).anchoredPosition = paging ? new Vector2( -45, 129 ) : new Vector2( -45, 111 );
-        ((RectTransform)root.Find( "ButtonC" )).anchoredPosition = new Vector2( -45, 297 );
-        ((RectTransform)root.Find( "ButtonD" )).anchoredPosition = new Vector2( -45, 213 );
+        ((RectTransform)root.Find( "ButtonA" )).anchoredPosition = paging ? new Vector2( -54, 54 ) : new Vector2( -132, 54 );
+        ((RectTransform)root.Find( "ButtonB" )).anchoredPosition = paging ? new Vector2( -54, 162 ) : new Vector2( -54, 132 );
+        ((RectTransform)root.Find( "ButtonC" )).anchoredPosition = new Vector2( -54, 378 );
+        ((RectTransform)root.Find( "ButtonD" )).anchoredPosition = new Vector2( -54, 270 );
     }
 
     static void ApplyLabeledButton( Transform target, string letter, int pageDirection )
@@ -55,13 +75,16 @@ public static class GameVirtualKeyboardSkin
         face.Source = image; face.PageDirection = pageDirection; face.raycastTarget = true;
         var label = target.GetComponentInChildren<Text>( true );
         label.gameObject.SetActive( true ); label.transform.SetAsLastSibling();
-        label.text = letter; label.font = Resources.GetBuiltinResource<Font>( "Arial.ttf" );
+        label.text = letter; label.font = Resources.GetBuiltinResource<Font>( "LegacyRuntime.ttf" );
         foreach ( var effect in label.GetComponents<BaseMeshEffect>() ) effect.enabled = false;
         label.fontSize = 28; label.resizeTextForBestFit = false; label.alignment = TextAnchor.MiddleCenter;
         label.color = new Color32( 247, 225, 168, 255 ); label.raycastTarget = false;
         label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
         label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
         label.gameObject.SetActive( pageDirection == 0 );
+        var feedback = target.GetComponent<GameVirtualKeyboardButtonFeedback>();
+        feedback.Face = rect;
+        feedback.Label = label.rectTransform;
     }
 
     static void ApplyButton( Transform target, Sprite sprite, Vector2 position )
@@ -78,8 +101,9 @@ public static class GameVirtualKeyboardSkin
         // Letters are part of the approved skin. Keep legacy labels as inactive fallback objects.
         foreach ( Text label in target.GetComponentsInChildren<Text>( true ) ) label.gameObject.SetActive( false );
         var rect = (RectTransform)target;
-        // User-approved smaller targets leave room for a closer pair without covering either face.
-        rect.sizeDelta = new Vector2( 80, 80 );
+        rect.sizeDelta = new Vector2( 96, 96 );
         rect.anchoredPosition = position;
+        var feedback = target.GetComponent<GameVirtualKeyboardButtonFeedback>();
+        if ( feedback == null ) feedback = target.gameObject.AddComponent<GameVirtualKeyboardButtonFeedback>();
     }
 }

@@ -31,9 +31,10 @@ public static class SwordsmanSceneValidation
             {
                 foreach (Transform transform in root.GetComponentsInChildren<Transform>(true))
                 {
-                    missingScripts += GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(
-                        transform.gameObject
-                    );
+                    int count = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(transform.gameObject);
+                    if (count > 0)
+                        Debug.LogWarning($"SWORDSMAN_MISSING_SCRIPT scene={path} object={GetPath(transform)} count={count}");
+                    missingScripts += count;
                 }
             }
 
@@ -48,5 +49,16 @@ public static class SwordsmanSceneValidation
             $"SWORDSMAN_SCENE_VALIDATION_COMPLETE scenes={ScenePaths.Length} " +
             $"missingScripts={totalMissingScripts}"
         );
+    }
+
+    private static string GetPath(Transform transform)
+    {
+        string path = transform.name;
+        while (transform.parent != null)
+        {
+            transform = transform.parent;
+            path = transform.name + "/" + path;
+        }
+        return path;
     }
 }

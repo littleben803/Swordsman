@@ -334,152 +334,61 @@ public class GameRPGMovement : MonoBehaviour
 
     public void moveUpdate()
     {
-        if ( !isMoving )
+        if ( !isMoving ) return;
+
+        float remainingTime = Time.deltaTime;
+        int completedCells = 0;
+        while ( isMoving && completedCells < 16 )
         {
-            return;
-        }
-
-        float dis = Time.deltaTime * moveSpeed;
-
-        if ( posX != moveToX ||
-            posBattleX != moveToBattleX )
-        {
-            if ( moveToX > posX )
+            if ( posBattleX == moveToBattleX && posBattleY == moveToBattleY )
             {
-                posBattleX += dis;
-
-                if ( posBattleX >= moveToBattleX )
+                if ( moveBuffer.Count > 0 )
                 {
-                    posX = moveToX;
-                    posBattleX = moveToBattleX;
+                    moveNext();
+                    completedCells++;
+                    continue;
                 }
+
+                isMoving = false;
+                if ( playStartAnimation )
+                    gameAnimation.playAnimationRPG( GameAnimationType.MoveEnd,
+                        gameAnimation.animationDirection, onMoveOver );
                 else
-                {
-                    posX = GameDefine.getXFormBattle( (int)posBattleX );
-                }
-
-                updatePosition();
-
-                if ( sceneFollow )
-                    GameRPGSceneMovement.instance.followPos( posBattleX , posBattleY );
-
-                if ( gameAnimation.animationType != GameAnimationType.Move ||
-                    gameAnimation.animationDirection != GameAnimationDirection.East )
-                {
-                    gameAnimation.playAnimationRPG( GameAnimationType.Move ,
-                        GameAnimationDirection.East , null );
-                }
-            }
-            else
-            {
-                posBattleX -= dis;
-
-                if ( posBattleX <= moveToBattleX )
-                {
-                    posX = moveToX;
-                    posBattleX = moveToBattleX;
-                }
-                else
-                {
-                    posX = GameDefine.getXFormBattle( (int)posBattleX );
-                }
-
-                updatePosition();
-
-                if ( sceneFollow )
-                    GameRPGSceneMovement.instance.followPos( posBattleX , posBattleY );
-
-                if ( gameAnimation.animationType != GameAnimationType.Move ||
-                    gameAnimation.animationDirection != GameAnimationDirection.West )
-                {
-                    gameAnimation.playAnimationRPG( GameAnimationType.Move ,
-                        GameAnimationDirection.West , null );
-                }
-            }
-        }
-        else if ( posY != moveToY ||
-            posBattleY != moveToBattleY )
-        {
-            if ( moveToY > posY )
-            {
-                posBattleY -= dis;
-
-                if ( posBattleY <= moveToBattleY )
-                {
-                    posY = moveToY;
-                    posBattleY = moveToBattleY;
-                }
-                else
-                {
-                    posY = GameDefine.getYFormBattle( (int)posBattleY );
-                }
-
-                updatePosition();
-
-                if ( sceneFollow )
-                    GameRPGSceneMovement.instance.followPos( posBattleX , posBattleY );
-
-                if ( gameAnimation.animationType != GameAnimationType.Move ||
-                    gameAnimation.animationDirection != GameAnimationDirection.South )
-                {
-                    gameAnimation.playAnimationRPG( GameAnimationType.Move ,
-                        GameAnimationDirection.South , null );
-                }
-            }
-            else
-            {
-                posBattleY += dis;
-
-                if ( posBattleY >= moveToBattleY )
-                {
-                    posY = moveToY;
-                    posBattleY = moveToBattleY;
-                }
-                else
-                {
-                    posY = GameDefine.getYFormBattle( (int)posBattleY );
-                }
-
-                updatePosition();
-
-                if ( sceneFollow )
-                    GameRPGSceneMovement.instance.followPos( posBattleX , posBattleY );
-
-                if ( gameAnimation.animationType != GameAnimationType.Move ||
-                    gameAnimation.animationDirection != GameAnimationDirection.North )
-                {
-                    gameAnimation.playAnimationRPG( GameAnimationType.Move ,
-                        GameAnimationDirection.North , null );
-                }
-            }
-
-        }
-        else
-        {
-            // move end
-
-            updatePosition();
-
-            if ( moveBuffer.Count > 0 )
-            {
-                moveNext();
+                    onMoveOver();
                 return;
             }
 
-            isMoving = false;
+            if ( remainingTime <= 0.0f ) break;
 
-            if ( playStartAnimation )
+            bool horizontal = posBattleX != moveToBattleX;
+            float distance = horizontal ? Mathf.Abs( moveToBattleX - posBattleX ) :
+                Mathf.Abs( moveToBattleY - posBattleY );
+            float usedTime = Mathf.Min( remainingTime, distance / moveSpeed );
+            GameAnimationDirection direction;
+            if ( horizontal )
             {
-                gameAnimation.playAnimationRPG( GameAnimationType.MoveEnd ,
-            gameAnimation.animationDirection , onMoveOver );
-
+                direction = moveToBattleX > posBattleX ? GameAnimationDirection.East : GameAnimationDirection.West;
+                posBattleX = Mathf.MoveTowards( posBattleX, moveToBattleX, moveSpeed * usedTime );
+                if ( usedTime + 0.000001f >= distance / moveSpeed ) posBattleX = moveToBattleX;
+                posX = posBattleX == moveToBattleX ? moveToX : GameDefine.getXFormBattle( (int)posBattleX );
             }
             else
             {
-                onMoveOver();
+                direction = moveToBattleY < posBattleY ? GameAnimationDirection.South : GameAnimationDirection.North;
+                posBattleY = Mathf.MoveTowards( posBattleY, moveToBattleY, moveSpeed * usedTime );
+                if ( usedTime + 0.000001f >= distance / moveSpeed ) posBattleY = moveToBattleY;
+                posY = posBattleY == moveToBattleY ? moveToY : GameDefine.getYFormBattle( (int)posBattleY );
             }
-        }
 
+            remainingTime -= usedTime;
+            updatePosition();
+            if ( sceneFollow ) GameRPGSceneMovement.instance.followPos( posBattleX, posBattleY );
+            if ( gameAnimation.animationType != GameAnimationType.Move ||
+                 gameAnimation.animationDirection != direction )
+                gameAnimation.playAnimationRPG( GameAnimationType.Move, direction, null );
+
+            if ( posBattleX != moveToBattleX || posBattleY != moveToBattleY ) break;
+        }
     }
 
 }

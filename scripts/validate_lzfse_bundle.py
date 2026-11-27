@@ -84,10 +84,13 @@ def build(args):
     started = time.monotonic()
     source, output = args.input.resolve(), args.output.resolve()
     root = Path(__file__).resolve().parents[1]
-    canonical = root / 'Builds/macOS/Swordsman-ChapterTests-AllChapters.app/Contents/Resources/Data/StreamingAssets/SwordsmanHD4X'
+    canonical = (
+        root / 'Builds/macOS/Swordsman-ChapterTests-AllChapters.app/Contents/Resources/Data/StreamingAssets/SwordsmanHD4X',
+        root / 'Builds/macOS/Release/Swordsman-Heavens-Fall.app/Contents/Resources/Data/StreamingAssets/SwordsmanHD4X',
+    )
     experimental = output.is_relative_to(root / 'Builds/CompressionValidation')
-    production = args.production and output.parent == canonical and output.name == 'swordsman-hd4x.swlzfse' and source.parent == canonical and source.name == 'swordsman-hd4x'
-    require(experimental or production, 'Output must be an experiment or the canonical macOS app Bundle')
+    production = args.production and output.parent in canonical and output.name == 'swordsman-hd4x.swlzfse' and source.parent == output.parent and source.name == 'swordsman-hd4x'
+    require(experimental or production, 'Output must be an experiment or an approved macOS app Bundle')
     require(args.report.resolve().is_relative_to(root / 'Logs'), 'Report must stay in Logs')
     require(source.is_file() and not output.exists(), 'Source missing or experimental output already exists')
     source_sha = sha_file(source)
@@ -216,7 +219,7 @@ if __name__ == '__main__':
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--verify-only', action='store_true')
     parser.add_argument('--manifest', type=Path)
-    parser.add_argument('--production', action='store_true', help='Allow only the canonical macOS app Bundle path')
+    parser.add_argument('--production', action='store_true', help='Allow only the fixed Development or Release macOS app Bundle paths')
     args = parser.parse_args()
     if args.verify_only:
         require(args.manifest is not None, 'Verification requires manifest')

@@ -19,6 +19,12 @@ public class GameTouchLeftUI : GameUI<GameTouchLeftUI>
         showFade();
 
         transform.localScale = new Vector3( GameSetting.instance.touchScale , GameSetting.instance.touchScale , GameSetting.instance.touchScale );
+        GameVirtualKeyboardSkin.ApplyMobileSafeInsets( transform, true, GameSetting.instance.touchScale );
+    }
+
+    void LateUpdate()
+    {
+        if ( IsShow ) GameVirtualKeyboardSkin.ApplyMobileSafeInsets( transform, true, transform.localScale.x );
     }
 
 }

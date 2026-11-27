@@ -1957,14 +1957,8 @@ public class GameBattleEventManager : Singleton<GameBattleEventManager>
                 break;
             case 0x54:
                 {
-                    string code = "\n";
-                    code += GameUserData.instance.Proficiency;
-                    code += GameUserData.instance.Time;
-                    code += GameUserData.instance.Proficiency * GameUserData.instance.Time;
-                    code += "           ";
-
                     GameMsgBoxUI.instance.showText( GameDefine.INVALID_ID , GameDefine.INVALID_ID , GameDefine.INVALID_ID ,
-                        GameStringData.instance.getString( GameStringType.GameOver3 ) + code , returnTitle );
+                        GameStringData.instance.getString( GameStringType.GameOver3 ) , returnTitle );
                 }
                 break;
             case 0:

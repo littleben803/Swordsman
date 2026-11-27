@@ -29,6 +29,8 @@ public class GameBattleSkillTitleUI : GameUI< GameBattleSkillTitleUI >
         trans = GetComponent<RectTransform>();
         image = GetComponent<Image>();
         text = GetComponentInChildren<Text>();
+        text.color = new Color32( 169, 105, 38, 255 );
+        foreach ( Shadow shadow in text.GetComponents<Shadow>() ) shadow.enabled = false;
 
         position = trans.anchoredPosition;
     }

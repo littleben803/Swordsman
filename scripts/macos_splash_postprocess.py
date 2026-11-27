@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Version-locked macOS build postprocessing; no third-party dependencies.
+"""Version-locked UnityFS reader shared by the macOS compression scripts.
 
-Read object locations with the matching Editor's binary2text. Decode only the
-verified 2021.3.16f1c1 field prefixes; never reuse offsets from another build.
-Compressed Players use macOS libcompression to rewrite only affected LZ4 blocks.
-The canonical Player builder subsequently normalizes both archives to LZ4HC
-with the matching Editor's native codec, verifies decoded bytes, and re-signs.
+The legacy splash mutator below is retired for Unity 6.3. The canonical build
+uses PlayerSettings.SplashScreen instead. Do not run this file as a build step.
 """
 import argparse
 import ctypes
@@ -19,7 +16,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = '2021.3.16f1c1'
+VERSION = '6000.3.28f1'
 SCENES = ['Assets/Scenes/level%d.unity' % i for i in range(4)]
 
 
@@ -263,7 +260,7 @@ def locate_fields(data, objects):
     player.align()
     require(0 <= player.integer() <= 1000, 'Unexpected accelerometer prefix')
     player.string()  # companyName
-    require(player.string() == 'Swordsman', 'Unexpected product: refusing unrelated app')
+    require(player.string() == 'Swordsman: Heaven’s Fall', 'Unexpected product: refusing unrelated app')
     player.take(12 + 8)  # defaultCursor + cursorHotspot
     colors = struct.unpack('<4f', player.take(16))
     require(all(math.isfinite(v) and 0 <= v <= 1 for v in colors), 'Invalid splash color')
@@ -363,9 +360,4 @@ def run(args):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--app', type=Path, required=True)
-    parser.add_argument('--binary2text', type=Path, required=True)
-    parser.add_argument('--evidence', type=Path, required=True)
-    parser.add_argument('--verify-only', action='store_true')
-    run(parser.parse_args())
+    raise SystemExit('Retired: configure the Unity 6 splash with PlayerSettings.SplashScreen.')

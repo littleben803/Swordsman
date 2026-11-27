@@ -14,6 +14,7 @@ public class GameBattleTitleUI : GameUI<GameBattleTitleUI>
 
     Image image;
     Image black;
+    Sprite displaySprite;
     bool isShowBlack;
     bool alphaAdd = false;
     float alpha = 0.0f;
@@ -32,6 +33,40 @@ public class GameBattleTitleUI : GameUI<GameBattleTitleUI>
             "/Tanm_" + GameDefine.getString2( t ) + "_t0";
         image.sprite = SwordsmanHd4xSpriteResolver.LoadResource( resourcePath );
         image.sprite = SwordsmanHd4xSpriteResolver.Resolve( image.sprite, resourcePath );
+        if ( displaySprite != null )
+        {
+            Destroy( displaySprite );
+            displaySprite = null;
+        }
+        Sprite source = image.sprite;
+        if ( source != null && source.rect.width >= 1744f && source.rect.height >= 804f )
+        {
+            // The old atlas Image is offset (96,-28). The Black image is 640x400,
+            // but its 320x200 viewport ancestor has a 2x transform scale. Using
+            // Black's size here doubles the art and crops its title text.
+            RectTransform viewport = transform.parent.parent as RectTransform;
+            RectTransform art = image.rectTransform;
+            float height = viewport.rect.height;
+            float width = Application.isMobilePlatform && Screen.height > 0
+                ? height * Screen.width / Screen.height : viewport.rect.width;
+            art.anchoredPosition = Vector2.zero;
+            art.SetSizeWithCurrentAnchors( RectTransform.Axis.Horizontal, width );
+            art.SetSizeWithCurrentAnchors( RectTransform.Axis.Vertical, height );
+            image.preserveAspect = false;
+            // One wide atlas contains the complete mobile image at its top-left.
+            // The desktop 16:10 viewport reads only its central portion.
+            Rect visible = new Rect( source.rect.x, source.rect.yMax - 804f, 1744f, 804f );
+            if ( !Application.isMobilePlatform )
+            {
+                float cropWidth = Mathf.Round( visible.height * art.rect.width /
+                    art.rect.height );
+                visible.x += ( visible.width - cropWidth ) * 0.5f;
+                visible.width = cropWidth;
+            }
+            displaySprite = Sprite.Create( source.texture, visible, new Vector2( 0.5f, 0.5f ),
+                source.pixelsPerUnit, 0, SpriteMeshType.FullRect );
+            image.sprite = displaySprite;
+        }
 
         timeAll = 0.5f;
         time = 0.0f;
@@ -45,6 +80,11 @@ public class GameBattleTitleUI : GameUI<GameBattleTitleUI>
         alphaAdd = true;
 
         onEventOver = over;
+    }
+
+    void OnDestroy()
+    {
+        if ( displaySprite != null ) Destroy( displaySprite );
     }
 
     IEnumerator onShowOver( float t )

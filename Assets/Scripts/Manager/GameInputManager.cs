@@ -30,6 +30,26 @@ public class GameInputManager : MonoBehaviour
 {
     static bool[] lastInputAxisState = new bool[ (int)GameInputCode.Count ];
 
+    static bool CancelPressed()
+    {
+#if UNITY_IOS && !UNITY_EDITOR
+        // The virtual Esc button has its own callback. Simulator double taps
+        // can surface as KeyCode.C, so only explicit Escape cancels there.
+        if ( Input.GetKey( KeyCode.Escape ) ) return true;
+#if !SWORDSMAN_IOS_SIMULATOR
+        if ( Input.GetKey( KeyCode.C ) ) return true;
+#endif
+        if ( !Input.GetKey( KeyCode.JoystickButton0 ) ) return false;
+        foreach ( string name in Input.GetJoystickNames() )
+        {
+            if ( !string.IsNullOrEmpty( name ) ) return true;
+        }
+        return false;
+#else
+        return Input.GetAxis( "Cancel" ) > 0.1f;
+#endif
+    }
+
     public static bool getKey( GameInputCode c )
     {
 #if SWORDSMAN_CHAPTER_TESTS && (DEVELOPMENT_BUILD || UNITY_EDITOR)
@@ -73,7 +93,7 @@ public class GameInputManager : MonoBehaviour
                 }
             case GameInputCode.Cancel:
                 {
-                    return Input.GetAxis( "Cancel" ) > 0.1f;
+                    return CancelPressed();
                 }
         }
 
@@ -208,7 +228,7 @@ public class GameInputManager : MonoBehaviour
                 }
             case GameInputCode.Cancel:
                 {
-                    bool b = Input.GetAxis( "Cancel" ) > 0.1f;
+                    bool b = CancelPressed();
 
                     if ( b && lastInputAxisState[ (int)c ] )
                     {

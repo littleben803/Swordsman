@@ -98,7 +98,25 @@ public class GameBattleInput : Singleton<GameBattleInput>
         int x = GameBattleCursor.instance.PosX;
         int y = GameBattleCursor.instance.PosY;
 
-        if ( GameInputManager.getKey( GameInputCode.Up ) )
+#if UNITY_IOS && !UNITY_EDITOR
+        // An external key press is one grid step. EasyTouch press callbacks
+        // still supply held D-pad input, with the existing initial delay.
+        bool up = GameInputManager.getKeyDown( GameInputCode.Up ) ||
+            ( GameTouchManager.instance.IsShow && GameTouchManager.instance.getKey( GameInputCode.Up ) );
+        bool down = GameInputManager.getKeyDown( GameInputCode.Down ) ||
+            ( GameTouchManager.instance.IsShow && GameTouchManager.instance.getKey( GameInputCode.Down ) );
+        bool left = GameInputManager.getKeyDown( GameInputCode.Left ) ||
+            ( GameTouchManager.instance.IsShow && GameTouchManager.instance.getKey( GameInputCode.Left ) );
+        bool right = GameInputManager.getKeyDown( GameInputCode.Right ) ||
+            ( GameTouchManager.instance.IsShow && GameTouchManager.instance.getKey( GameInputCode.Right ) );
+#else
+        bool up = GameInputManager.getKey( GameInputCode.Up );
+        bool down = GameInputManager.getKey( GameInputCode.Down );
+        bool left = GameInputManager.getKey( GameInputCode.Left );
+        bool right = GameInputManager.getKey( GameInputCode.Right );
+#endif
+
+        if ( up )
         {
             if ( y == 0 )
             {
@@ -110,7 +128,7 @@ public class GameBattleInput : Singleton<GameBattleInput>
             bMove = true;
         }
 
-        if ( GameInputManager.getKey( GameInputCode.Down ) )
+        if ( down )
         {
             if ( y == GameBattleManager.instance.Height - 1 )
             {
@@ -122,7 +140,7 @@ public class GameBattleInput : Singleton<GameBattleInput>
             bMove = true;
         }
 
-        if ( GameInputManager.getKey( GameInputCode.Left ) )
+        if ( left )
         {
             if ( x == 0 )
             {
@@ -134,7 +152,7 @@ public class GameBattleInput : Singleton<GameBattleInput>
             bMove = true;
         }
 
-        if ( GameInputManager.getKey( GameInputCode.Right ) )
+        if ( right )
         {
             if ( x == GameBattleManager.instance.Width - 1 )
             {
@@ -153,6 +171,12 @@ public class GameBattleInput : Singleton<GameBattleInput>
             time = 0.0f;
             return;
         }
+        if ( x == GameBattleCursor.instance.PosX && y == GameBattleCursor.instance.PosY )
+        {
+            moving = 0;
+            time = 0.0f;
+            return;
+        }
         else
         {
             time += Time.deltaTime;
@@ -163,6 +187,11 @@ public class GameBattleInput : Singleton<GameBattleInput>
                 return;
             }
 
+#if UNITY_IOS && !UNITY_EDITOR
+            if ( moving > 1 && time < 0.12f ) return;
+            time = 0.0f;
+#endif
+
             moving++;
         }
 
@@ -172,7 +201,7 @@ public class GameBattleInput : Singleton<GameBattleInput>
         GameBattleCursor.instance.moveTo( x , y , 
             GameBattleCursor.SpeedX , GameBattleCursor.SpeedY ,
             true ,
-            onCursorMoveOver );
+            onHeldCursorMoveOver , false , true );
     }
 
     void moveBattleSystemSLUI()
@@ -571,11 +600,6 @@ public class GameBattleInput : Singleton<GameBattleInput>
 
     void Update()
     {
-        if ( GameInputManager.getKeyDown( GameInputCode.Debug ) )
-        {
-            GameUserData.instance.saveBattleDebug( -99 );
-        }
-
         GameUserData.instance.addTime( Time.deltaTime );
 
         if ( isMoving || 
@@ -1907,6 +1931,14 @@ public class GameBattleInput : Singleton<GameBattleInput>
         }
 
         clearInput();
+    }
+
+    void onHeldCursorMoveOver()
+    {
+        onCursorMoveOver();
+        if ( !pause && !isMoving && !GameBattleTurn.instance.Ishow && GameBattleCursor.instance.IsShow &&
+             !GameBattleGetItemUI.instance.IsShow && !GameUnitUI.instance.IsShow )
+            moveBattleCursor();
     }
 
 }

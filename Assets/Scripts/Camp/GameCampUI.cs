@@ -50,6 +50,12 @@ public class GameCampUI : GameUI<GameCampUI>
         {
             restoreCamp00Background();
         }
+        string artName;
+        int pixelWidth, pixelHeight;
+        float leftExtension;
+        if ( SwordsmanCampWideArt.TryGet( script.Camp, out artName, out pixelWidth,
+             out pixelHeight, out leftExtension ) )
+            gameAnimation.firstLayerOffsetX = -leftExtension;
         gameAnimation.playAnimation();
 
         GameCampSelectUI.instance.show( 0 );

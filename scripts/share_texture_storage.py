@@ -99,12 +99,14 @@ def texture_record(node, identifier, data, offset, size, archive):
     require(path_size == len(path) and stream in archive.nodes and stream_size > 0
             and stream_offset + stream_size <= archive.nodes[stream][1],
             'Invalid texture streaming bounds')
-    require(values[2] > 0 and values[3] > 0 and values[4] == stream_size,
+    # Unity 6.3 writes width/height/image size one int earlier than 2021.
+    width, height, image_size, texture_format = (values[1], values[2], values[3], values[5])
+    require(width > 0 and height > 0 and image_size == stream_size,
             'Unexpected texture payload layout')
     # Ignore the name and physical location only. Every sampling/format flag stays in the key.
     settings = body[prefix:start - 16] + struct.pack('<I', stream_size) + body[(end + 3) // 4 * 4:]
     return dict(key=node + ':' + str(identifier), node=node, identifier=identifier,
-                name=name, width=values[2], height=values[3], format=values[6],
+                name=name, width=width, height=height, format=texture_format,
                 stream=stream, offset=stream_offset, size=stream_size,
                 offsetField=offset + start - 16,
                 settingsHash=hashlib.sha256(settings).hexdigest())

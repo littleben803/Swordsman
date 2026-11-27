@@ -33,6 +33,7 @@ public class GameRPGSceneMovement : Singleton<GameRPGSceneMovement>
 
     OnEventOver onEventOver;
 
+
     public int PosX { get { return posX; } }
     public int PosY { get { return posY; } }
 
@@ -128,6 +129,7 @@ public class GameRPGSceneMovement : Singleton<GameRPGSceneMovement>
         updatePosition();
     }
 
+
     public void moveTo( int x , int y , int sx , int sy , OnEventOver over )
     {
         moveToX = x;
@@ -175,77 +177,37 @@ public class GameRPGSceneMovement : Singleton<GameRPGSceneMovement>
 
     void Update()
     {
-        if ( !isMoving )
+        float remainingTime = Time.deltaTime;
+        int completedMoves = 0;
+        while ( isMoving && completedMoves < 16 )
         {
-            return;
-        }
-
-        float disX = Time.deltaTime * posXSpeed;
-        float disY = Time.deltaTime * posYSpeed;
-
-        if ( posX != moveToX )
-        {
-            if ( moveToX > posX )
+            // The camera stops at the map edge even when an event target lies beyond it.
+            float maxX = GameRPGManager.instance.Width * GameDefine.TEXTURE_WIDTH - GameCameraManager.instance.sceneWidth;
+            float minY = -GameRPGManager.instance.Height * GameDefine.TEXTURE_HEIGHT + GameCameraManager.instance.sceneHeight;
+            float targetX = Mathf.Min( Mathf.Max( moveToXReal, 0.0f ), maxX );
+            float targetY = Mathf.Max( Mathf.Min( moveToYReal, 0.0f ), minY );
+            float xTime = posXSpeed > 0 ? Mathf.Abs( targetX - posXReal ) / posXSpeed : 0.0f;
+            float yTime = posYSpeed > 0 ? Mathf.Abs( targetY - posYReal ) / posYSpeed : 0.0f;
+            float usedTime = Mathf.Min( remainingTime, Mathf.Max( xTime, yTime ) );
+            if ( usedTime > 0.0f )
             {
-                posXReal += disX;
-
-                if ( posXReal >= moveToXReal )
-                {
-                    posX = moveToX;
-                    posXReal = moveToXReal;
-                }
+                posXReal = Mathf.MoveTowards( posXReal, targetX, posXSpeed * usedTime );
+                posYReal = Mathf.MoveTowards( posYReal, targetY, posYSpeed * usedTime );
+                if ( usedTime + 0.000001f >= xTime ) posXReal = targetX;
+                if ( usedTime + 0.000001f >= yTime ) posYReal = targetY;
+                remainingTime -= usedTime;
+                updatePosition();
             }
-            else
-            {
-                posXReal -= disX;
 
-                if ( posXReal <= moveToXReal )
-                {
-                    posX = moveToX;
-                    posXReal = moveToXReal;
-                }
-            }
-        }
+            if ( posXReal != targetX || posYReal != targetY ) break;
 
-        if ( posY != moveToY )
-        {
-            if ( moveToY > posY )
-            {
-                posYReal -= disY;
-
-                if ( posYReal <= moveToYReal )
-                {
-                    posY = moveToY;
-                    posYReal = moveToYReal;
-                }
-            }
-            else
-            {
-                posYReal += disY;
-
-                if ( posYReal >= moveToYReal )
-                {
-                    posY = moveToY;
-                    posYReal = moveToYReal;
-                }
-            }
-        }
-
-        updatePosition();
-
-        if ( posX == moveToX &&
-            posY == moveToY )
-        {
-            // move end
-
+            posX = moveToX;
+            posY = moveToY;
             isMoving = false;
-
-            if ( onEventOver != null )
-            {
-                onEventOver();
-            }
+            completedMoves++;
+            if ( onEventOver != null ) onEventOver();
+            if ( remainingTime <= 0.0f ) break;
         }
-
     }
 
 

@@ -1,5 +1,9 @@
 # 项目架构
 
+## 2026-11-19 引擎与构建链
+
+当前 Unity `6000.3.28f1`、UGUI `2.0.0`。PC（macOS/Windows）工程级默认窗口为 `2560×1600`，macOS 唯一 Development 构建也显式使用该尺寸及 x86_64＋arm64 Universal。高清资源仍经共享存储、LZ4HC 和 macOS LZFSE 无损处理；Splash 由 Unity 官方 `PlayerSettings.SplashScreen` API 控制。Title 设置页 6 个 Button 已迁移至 UGUI 包脚本引用，其他场景顺序、玩法、原版动画及播放表保持。构建和运行验收见[验证指南](verification.md#2026-11-19-unity-63-lts-升级与唯一应用验证)。
+
 ## 2026-11-16 已迁移OLD资源专项退役完成
 
 用户批准的611张完整替换旧图、1971个无引用旧Sprite及对应meta已删除；48张混合图集保持。正式运行继续按稳定ID/路径别名从现有HD Bundle加载，不依赖已退役GUID对应文件。构建几何及历史源哈希转存到SHA锁定的 `hd-retired-source-geometry.json`，Editor工具使用轻量数据记录，不再读取退役像素；混合图集继续保留活动源。默认增量构建复用1819项高清缓存、重导入0，未来可由批准HD输入和冻结几何重建，不需恢复OLD。
@@ -17,13 +21,19 @@
 48张混合图集、全部旧PNG/Sprite文件保持；本批正式引用的几何约束改由描述表提供。Resources自动打包规则仍有效，本阶段不清理旧文件、不重建应用。章节测试台/F9保留，高清缺失显式失败。机器清单见 `static-art-mvp-resources.json.referenceMigration`，验证见[本次记录](verification.md#2026-11-16-高清引用迁移第2阶段未删旧资源未重建应用)。以下第1阶段章节保留当时范围。
 
 - 更新日期：2026-10-26
-- 适用基线：Unity `2021.3.16f1c1`
+- 适用基线：Unity `6000.3.28f1`（2026-11-19 升级）
 
 ## 2026-11-16 高清加载常驻（源码阶段）
 
 高清解析器不再受 `SWORDSMAN_HD4X` 宏控制。精确白名单内的资源必须解析到获准高清Bundle；缺失、初始化失败或几何不符显式抛出 `HD_REQUIRED:`，不回退OLD。白名单外角色/动画、未选中图集切片仍走原版路径。原Sprite/GUID和旧图仍保留作为当前序列化与几何输入，引用迁移另行分阶段执行。
 
 运行时HD标记组件、F8/鼠标标记开关及标记偏好读写已删除；章节测试台和F9保留。Development显式场景检查仅保留高清预期分支。此变更已完成脚本编译及四场景验证，尚未重建唯一应用，包内行为仍对应上次构建。
+
+## 2026-11-23 宽屏静态背景的单资源槽位
+
+已获准的 14 张户外营地宽图和四张战斗地图边缘补绘，直接占用原有高清 AssetBundle 地址；不再打包营地额外覆盖图。营地 `GameAnimation` 仅对获准首层背景增加左侧绘制偏移，保持原脚本坐标和后续动画层不变。高清解析器只对这些营地首层背景允许宽于原 Sprite 的几何尺寸；其他资源继续使用原严格几何校验。桌面逻辑视口仍为 320×200，移动宽屏展示同一资源的左右补绘。原版源纹理保留用于现有序列化和几何输入，六张室内营地图保持原样。具体资源与验收记录见 [营地宽屏记录](ios-widescreen-camp-audit.md) 和 [地图宽屏记录](ios-widescreen-map-audit.md)。
+
+36 张章节报幕 `Tanm_XX_t0` 仍各自只用原 AssetBundle 地址和单张 2048×1024 纹理。宽屏绘画位于纹理左上角 1744×804 区域，其余像素是保留原导入尺寸所需的空白；`GameBattleTitleUI` 在移动端取完整绘画，在桌面 16:10 取中央约 1286×804 区域。裁出的 Sprite 使用居中的 320×200 逻辑视口画框，移动端仅按屏幕比例扩宽；场景上层已有 2 倍缩放，因此不能直接使用 `Black` 的 640×400 尺寸。报幕文字和麒麟主体保留原像素。报幕独立于营地坐标偏移，不改变游戏逻辑视口。
 
 ## 总览
 
@@ -37,14 +47,14 @@ level0 Title ───────┐
 
 全局服务：GameManager / GameUserData / GameSetting / 音频 / UI / 输入
 数据来源：本地 Resources + 场景/Prefab 序列化数据 + 本地存档
-历史能力：网络接口 / 激活 / iOS 支付（云存档已于2026-11-12移除）
+已退役：历史服务端接口 / 激活 / iOS 支付 / 云存档（源码与场景清理待新构建验证）
 ```
 
 `GameSceneManager` 直接使用 `GameSceneType` 枚举值作为 build index。场景调整必须同时审查枚举、场景管理器、`SwordsmanMacBuild`、所有依赖 active scene index 的代码和发布构建配置。
 
 ## 代码模块
 
-- `Base`：基础类型、缓存、定义、设置、日志、历史网络层和单例实现。`GameSetting` 与 `GamePHP` 属于高风险边界。
+- `Base`：基础类型、缓存、定义、设置和单例实现。`GameSetting` 的资源读取仍需区分本地路径与网络地址。
 - `Config`、`Data`：配置及角色、技能、物品、文本、经验、战斗和关卡数据；改动可能影响数值、解析或存档兼容。
 - `Manager`：游戏、场景、音乐、电影、UI、相机、输入、事件和触摸管理器。`GameManager.Start` 是主要初始化入口之一。
 - `Title`：标题、开始、本地普通读档和战斗续关。
@@ -85,14 +95,14 @@ level0 Title ───────┐
 
 工程并存键盘、旧 Unity Input、EasyTouch、Input System 相关资产和移动端条件代码。不能推断某个输入体系可直接替换其他体系。
 
-代码包含 `UNITY_IPHONE`、`UNITY_ANDROID` 分支和 `DllImport("__Internal")`。删除前必须确认历史平台是否仍需保持可编译。
+代码包含 `UNITY_IPHONE`、`UNITY_ANDROID` 分支；历史激活与 IAP 的原生声明已删除。输入与平台分支改动仍需分别验证。
 
 ## 高风险区域
 
 - 四个主场景及索引
 - `GameSceneType`、`GameSceneLoadMode`
 - `GameUserData` 与存档格式
-- `GamePHP` 及历史调试、激活、日志调用
+- `GameSetting` 的资源路径和剩余网络边界
 - `Resources.Load` 路径和本地大资源
 - 序列化字段、脚本类名、`.meta` GUID
 - `ProjectSettings`、插件 DLL 和原生平台代码
@@ -141,7 +151,7 @@ level0 Title ───────┐
 Editor验证按实际PNG非零Alpha边界、真实RectTransform及Canvas坐标测量，在100%和150%分别检查左/右与底部留白相等（容差0.05 Canvas单位）及可见图案未越界，并保留方向输入检查。54项Editor及四场景Missing Script=0通过，实际截图已查看；未构建或更新唯一Player。证据`Logs/virtual-keyboard-bronze-20261115/dpad-compact-padding/delivery.json`，待用户后续统一构建指令。
 ## 2026-11-15 设置页工作室信息与官网入口
 
-设置页底部三行改为：`点击访问「Biyou Village Studio」主页`、`马村长欢迎您加入「碧游村」`、`微信：27771640`，同步简繁。`GameHelpUI.StudioInformation`为运行时文案来源，`updateSettingText()`在展示和语言切换时更新；初始场景Text和原工作室文案的序列化简繁条目也同步，枚举/数组长度及其他条目保持。用户括号内的链接说明不作为产品文案。
+设置页底部保留两行：`点击访问「Biyou Village Studio」`、`马村长欢迎您加入「碧游村」`，同步简繁；微信联系方式已从运行时与标题场景序列化文案移除。`GameHelpUI.StudioInformation`为运行时文案来源，`updateSettingText()`在展示和语言切换时更新；初始场景Text和原工作室文案的序列化简繁条目也同步，枚举/数组长度及其他条目保持。用户括号内的链接说明不作为产品文案。
 
 `onClickB()`补齐现有Button绑定，使用固定`https://www.ideaboxapps.com/`调用`Application.OpenURL`。官网地址依据相邻官网仓库`COMPANY_INFO.md`的主访问地址，已核对HTTPS200。只有原`buttonB`的点击Rect改为142×10、中心(0,-31)；其Text为284×56、中心偏移(0,-9)、原0.5缩放，完整三行中心仍在原(0,-40)。第一行落在点击区内，第二三行说明文字位于点击区外且Text不接收射线。没有内嵌网页、自动跳转或新SDK；网页打开交给操作系统处理。
 
@@ -161,6 +171,12 @@ GameSetting.fastDialogue使用新增全局PlayerPrefs键fastDialogue（0正常/1
 GameMsgBoxUI.showDialogue显式取1或1.5倍率，仅由战斗事件onMoveToTalk和RPG剧情talk调用。原showText签名保留且固定倍率1，经验及系统提示继续使用该接口；GameMsgBoxTextUI将倍率传给GameImageText，在字符计时及自动翻页等待中使用，不改Time.timeScale、剧情脚本等待、走路/战斗动画或选择框。正常名义字间隔0.1秒、完整显示/分页等待5秒，快速约0.0667秒/3.333秒；实际逐字节奏受帧率量化影响。新消息会清理旧分页暂停状态，手动加快和继续操作保持。
 
 GameBattleGetItemUI独立停留2秒后调用原unShowFade；场景原FadeOutTime=0.3不变，原Ent/Esc提前关闭不变。金币/物品发放时机及数量不改。验证与文件范围见verification.md的2026-11-16条目。
+
+## 2026-11-25 全局游戏速度与手动光标
+
+`GameSetting.gameSpeedIndex`为新增的独立PlayerPrefs偏好（0至3），旧偏好缺键时默认0，即1×；对应倍率为1×／1.25×／1.5×／2×，不进入`GameUserData`或存档槽。Title帮助设置以运行时克隆原语言行加入“游戏速度”，现有“对话速度”单独保留；导航顺序为难度／对话／游戏速度／语言／虚拟键盘／缩小／放大／关闭，场景与Prefab序列化绑定不改。全局倍率设置`Time.timeScale`，因此对使用`Time.deltaTime`和`WaitForSeconds`的剧情／战斗流程共同生效，对话速度倍率在此基础上另行作用于文字；预渲染视频在平台支持`VideoPlayer.playbackSpeed`时同步设置。音频BGM音高不随时间倍率改变。
+
+战斗手动方向键光标跨格时保留本帧剩余移动时间，同帧继续下一格，保持原格点、首格后连按等待、格点回调、地图边界与非手动光标路径。RPG剧情事件镜头连续平移和角色跟随镜头跨格时也保留本帧剩余移动时间；直接镜头事件若把目标设在可见地图边界以外，实际移动终点裁到可到达边界，并在抵达时触发原完成回调。原事件格坐标、速度配置与地图边界不变。技能／物品使用标题和获得物品提示采用对话文字RGB(169,105,38)，运行时关闭文字Shadow，无须修改场景资产。运行与性能结论以[本次验证](verification.md#2026-11-25-rpg剧情镜头地图边界)为准。
 
 ## 2026-11-17 macOS高清Bundle存储
 

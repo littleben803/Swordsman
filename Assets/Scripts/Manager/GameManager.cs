@@ -3,16 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Runtime.InteropServices;
 
 public class GameManager : SingletonManager< GameManager >
 {
-#if UNITY_IPHONE && !UNITY_EDITOR
-    [DllImport("__Internal")]
-    internal extern static int getMsg2();
-    [DllImport("__Internal")]
-    internal extern static string getMsg1();
-#endif
 
     public bool getKey( GameInputCode c )
     {
@@ -84,21 +77,6 @@ public class GameManager : SingletonManager< GameManager >
     {
     }
 
-    public void check()
-    {
-#if UNITY_IPHONE && !UNITY_EDITOR
-        
-        try
-        {
-            GamePHP.instance.phpIOSCheck(Application.identifier + "_" + getMsg1() + "_" + getMsg2(), null);
-        }
-        catch (System.Exception ex)
-        {
-
-        }
-#endif
-    }
-
     public void init()
     {
         GameUserData.instance.init();
@@ -112,19 +90,6 @@ public class GameManager : SingletonManager< GameManager >
 
         init();
 
-#if UNITY_ANDROID && !UNITY_EDITOR
-        if ( PlayerPrefs.GetInt( "Active" , 0 ) == 0 )
-        {
-            GameActiveUI.instance.show();
-        }
-#endif
-
-
-
-
-#if UNITY_IPHONE && !UNITY_EDITOR
-//        GameIOSPayData.instance.init();
-#endif
 
         //       GameBattleData.instance.saveText();
 

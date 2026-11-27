@@ -224,8 +224,11 @@ public class GameBattleSceneMovement : Singleton<GameBattleSceneMovement>
             return;
         }
 
-        float disX = Time.deltaTime * posXSpeed;
-        float disY = Time.deltaTime * posYSpeed;
+        // A stalled frame has no intermediate images to show. Limit the camera
+        // step so the first visible frame after a stall does not jump ahead.
+        float cameraDeltaTime = Mathf.Min( Time.deltaTime, Time.timeScale / 60.0f );
+        float disX = cameraDeltaTime * posXSpeed;
+        float disY = cameraDeltaTime * posYSpeed;
 
         if ( posXReal != moveToXReal )
         {

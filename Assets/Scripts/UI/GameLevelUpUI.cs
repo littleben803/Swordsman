@@ -107,7 +107,7 @@ public class GameLevelUpUI : GameUI<GameLevelUpUI>
 
         time += Time.deltaTime;
 
-        if ( time > 5.0f )
+        if ( time > 1.5f )
         {
             onClick();
             time = 0.0f;

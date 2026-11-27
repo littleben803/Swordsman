@@ -38,8 +38,6 @@ public class GameSceneManager : Singleton<GameSceneManager>
 
     public void loadScene( GameSceneType l , GameSceneLoadMode m )
     {
-        GameManager.instance.check();
-
         SceneType = l;
 
         gameObject.SetActive( true );

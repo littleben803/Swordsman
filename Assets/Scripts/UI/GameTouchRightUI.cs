@@ -24,6 +24,7 @@ public class GameTouchRightUI : GameUI<GameTouchRightUI>
         showFade();
 
         transform.localScale = new Vector3( GameSetting.instance.touchScale , GameSetting.instance.touchScale , GameSetting.instance.touchScale );
+        GameVirtualKeyboardSkin.ApplyMobileSafeInsets( transform, false, GameSetting.instance.touchScale );
     }
 
     public static bool NeedsPageButtons()
@@ -60,7 +61,11 @@ public class GameTouchRightUI : GameUI<GameTouchRightUI>
         GameVirtualKeyboardSkin.LayoutRight( transform, visible );
     }
 
-    void LateUpdate() { RefreshPageButtons(); }
+    void LateUpdate()
+    {
+        RefreshPageButtons();
+        if ( IsShow ) GameVirtualKeyboardSkin.ApplyMobileSafeInsets( transform, false, transform.localScale.x );
+    }
 
 }
 

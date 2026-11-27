@@ -24,6 +24,8 @@ public static class SwordsmanStudioHomepageValidation
     static double deadline;
     static GameSetting.GameLocation previousLanguage;
     static bool languageCaptured;
+    static bool previousVirtualKeyboard;
+    static bool virtualKeyboardCaptured;
     [Serializable] sealed class Result
     {
         public List<string> passed = new List<string>();
@@ -53,9 +55,9 @@ public static class SwordsmanStudioHomepageValidation
         button.anchoredPosition = new Vector2( 0, -31 );
         var info = button.Find( "text" ).GetComponent<Text>();
         info.text = GameHelpUI.StudioInformation( false );
-        info.rectTransform.sizeDelta = new Vector2( 284, 56 );
-        info.rectTransform.anchoredPosition = new Vector2( 0, -9 );
-        // Three lines render below this first-line-only button. The text itself does not receive clicks.
+        info.rectTransform.sizeDelta = new Vector2( 284, 20 );
+        info.rectTransform.anchoredPosition = Vector2.zero;
+        // The studio link is a single line; the text itself does not receive clicks.
         info.raycastTarget = false;
         foreach ( var root in EditorSceneManager.GetActiveScene().GetRootGameObjects() )
         {
@@ -120,10 +122,15 @@ public static class SwordsmanStudioHomepageValidation
             yield return null;
         }
         previousLanguage = GameSetting.instance.location; languageCaptured = true;
+        previousVirtualKeyboard = GameSetting.instance.virtualKeyboardEnabled; virtualKeyboardCaptured = true;
+        GameSetting.instance.virtualKeyboardEnabled = false;
+        GameTouchCenterUI.instance.showUI();
         GameHelpUI.instance.show();
         double ready = EditorApplication.timeSinceStartup + 0.6;
         while ( EditorApplication.timeSinceStartup < ready ) yield return null;
         var help = GameHelpUI.instance;
+        Check( !GameTouchRightUI.instance.IsShow && !GameTouchLeftUI.instance.IsShow,
+            "macOS settings capture has no virtual keyboard overlay" );
         var button = help.transform.Find( "buttonB" ).GetComponent<Button>();
         var info = button.transform.Find( "text" ).GetComponent<Text>();
         Check( button.onClick.GetPersistentEventCount() == 1 && button.onClick.GetPersistentMethodName( 0 ) == "onClickB" &&
@@ -138,24 +145,42 @@ public static class SwordsmanStudioHomepageValidation
             for ( int i = 0; i < 4; i++ ) yield return null;
             Canvas.ForceUpdateCanvases();
             string expected = GameHelpUI.StudioInformation( traditional );
-            Check( info.text == expected && info.text.Split( '\n' ).Length == 3, "exact three studio lines " + traditional );
+            Check( info.text == expected && !info.text.Contains( "馬村長" ) && !info.text.Contains( "马村长" ),
+                "single studio line without village invitation " + traditional );
             Check( !info.text.Contains( "（" ) && !info.text.Contains( "fox526594" ) && !info.text.Contains( "B站" ) &&
                 !info.text.Split( '\n' )[0].EndsWith( traditional ? "主頁" : "主页" ), "no instruction parentheses, legacy promotion or homepage suffix " + traditional );
-            Check( info.preferredWidth <= info.rectTransform.rect.width && info.preferredHeight <= info.rectTransform.rect.height &&
-                info.cachedTextGenerator.lineCount == 3, "studio text fits without extra wrapping " + traditional );
+            Check( info.preferredWidth <= info.rectTransform.rect.width && info.preferredHeight <= info.rectTransform.rect.height,
+                "studio text fits without extra wrapping " + traditional );
             var rect = button.GetComponent<RectTransform>();
-            for ( int line = 0; line < 3; line++ )
-            {
-                Vector3 world = info.rectTransform.TransformPoint( new Vector3( 0, 16 - line * 16, 0 ) );
-                Vector2 screen = RectTransformUtility.WorldToScreenPoint( null, world );
-                Check( RectTransformUtility.RectangleContainsScreenPoint( rect, screen ) == ( line == 0 ),
-                    "only homepage line receives clicks: line " + ( line + 1 ) + " traditional " + traditional );
-            }
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint( null, info.rectTransform.position );
+            Check( RectTransformUtility.RectangleContainsScreenPoint( rect, screen ),
+                "homepage line receives clicks traditional " + traditional );
+            var version = help.transform.Find( "currentVersion" ).GetComponent<Text>();
+            Check( version.text == "Current Version: V" + Application.version && !version.raycastTarget &&
+                version.rectTransform.anchoredPosition.y > help.transform.Find( "button7" ).GetComponent<RectTransform>().anchoredPosition.y,
+                "version line uses Editor version and sits above close " + traditional );
             ScreenCapture.CaptureScreenshot( Path.GetFullPath( Output + ( traditional ? "/traditional.png" : "/simplified.png" ) ) );
             ready = EditorApplication.timeSinceStartup + 0.3;
             while ( EditorApplication.timeSinceStartup < ready ) yield return null;
         }
         GameSetting.instance.location = previousLanguage; help.updateSettingText();
+        GameSetting.instance.virtualKeyboardEnabled = true;
+        GameTouchCenterUI.instance.showUI();
+        ready = EditorApplication.timeSinceStartup + 0.6;
+        while ( EditorApplication.timeSinceStartup < ready ) yield return null;
+        var right = GameTouchRightUI.instance.transform;
+        var a = right.Find( "ButtonA" );
+        var b = right.Find( "ButtonB" );
+        Check( GameTouchRightUI.instance.IsShow &&
+            a.GetComponent<Image>().sprite.name == "A" && b.GetComponent<Image>().sprite.name == "B" &&
+            a.Find( "BronzeFace" ) != null && b.Find( "BronzeFace" ) != null &&
+            a.GetComponentInChildren<Text>( true ).text == "OK" && b.GetComponentInChildren<Text>( true ).text == "ESC",
+            "enabled virtual keyboard uses current bronze A and B faces" );
+        Check( !right.Find( "ButtonC" ).gameObject.activeSelf && !right.Find( "ButtonD" ).gameObject.activeSelf,
+            "settings view hides paging X and Y" );
+        ScreenCapture.CaptureScreenshot( Path.GetFullPath( Output + "/keyboard-enabled-settings.png" ) );
+        ready = EditorApplication.timeSinceStartup + 0.3;
+        while ( EditorApplication.timeSinceStartup < ready ) yield return null;
         if ( Array.IndexOf( Environment.GetCommandLineArgs(), "-swordsman-open-studio-homepage" ) >= 0 )
         {
             button.onClick.Invoke(); result.requestedSystemBrowser = true;
@@ -167,6 +192,7 @@ public static class SwordsmanStudioHomepageValidation
     {
         SessionState.SetBool( Running, false ); EditorApplication.update -= Tick;
         if ( languageCaptured && GameSetting.instance != null ) GameSetting.instance.location = previousLanguage;
+        if ( virtualKeyboardCaptured && GameSetting.instance != null ) GameSetting.instance.virtualKeyboardEnabled = previousVirtualKeyboard;
         result.error = error ?? "";
         try { ConfigureView( false ); }
         catch ( Exception exception ) { result.error += " View restore: " + exception.Message; }

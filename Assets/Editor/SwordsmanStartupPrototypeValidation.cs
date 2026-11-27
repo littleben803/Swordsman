@@ -69,7 +69,7 @@ public static class SwordsmanStartupPrototypeValidation
         Rect rect = SwordsmanStartupPrototype.LogoRect, uv = SwordsmanStartupPrototype.LogoUV;
         if ( rect != new Rect( 0, 0, 1280, 800 ) || uv != new Rect( 0, 0, 1, 1 ) )
             throw new Exception( "Company logo geometry failed." );
-        string source = "Builds/design/company-logo-20261113/ideabox-company-startup-v1.png";
+        string source = "Builds/design/company-logo-20261119/biyou-village-startup-v1.png";
         using ( var sha = System.Security.Cryptography.SHA256.Create() )
         {
             if ( !Convert.ToBase64String( sha.ComputeHash( File.ReadAllBytes( LogoPath ) ) ).Equals(

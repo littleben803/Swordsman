@@ -1,5 +1,95 @@
 # 项目当前状态
 
+## 2026-11-27 多语言文案改造首要任务（待实施）
+
+产品确认的文案必须与最终构建中实际显示的文案一致。当前 `GameStringData.cs` 的默认字符串与 `Assets/Scenes/level0.unity` 序列化的 `GameStringData.data` 独立保存；标题场景优先读取场景值，只改源码会导致出包后仍显示旧文案。`1.0.5 (2)` 已同步“新章初始”“游戏设置”和通关邀请文案的场景值，并做四场景校验，但这仅修复本轮已知条目。
+
+未来增加英文等语言时，优先建设一份以稳定 ID 管理的多语言文案源，由构建前工具同步所有实际读取位置，并校验缺失翻译、源码与场景差异及最终构建内容；有不一致即阻止正式出包。实施前先盘点全部文案来源、序列化引用与语言切换机制，保持既有 ID、场景引用和存档兼容。此项为多语言开发的最高优先级验收门槛。
+
+## 2026-11-25 洞窟剧情镜头2×顿挫复核（菜单栏周期更新已定位并修复）
+
+用户要求保留敌人出场停镜，修复同一段平移中的周期性顿挫。Player日志的`scene_loaded_3`证明该片段使用战斗场景镜头，而非先前误判的RPG镜头。诊断确认约每0.5秒出现60–67毫秒长帧；macOS菜单栏旧实现同频轮询游戏状态，并在原生层每次重读图片。同一测试包临时禁用菜单栏后用户确认卡顿消失。菜单栏现改为窗口隐藏／应用退后台时单次Bridge更新，时间换图由原生通知与一次性计时器驱动。默认启用菜单栏的Development包已实测：用户确认2×镜头顺畅，关闭与唤回正常；四段主要平移最长帧分别为17.6、15.8、9.3、9.4毫秒，无超过33毫秒的帧。逐动画资源卸载也已移除，以消除偶发的更严重长帧；仅对战斗自动镜头保留长帧位移上限。临时诊断代码已清理；整合新版浮窗布局的Development包已重建成功，待用户复核新布局。详见[诊断记录](verification.md#2026-11-25-洞窟剧情镜头2倍速顿挫诊断)。
+
+## 2026-11-25 RPG剧情镜头地图边界（Development 包已重建，实机手感待验收）
+
+剧情事件目标以格坐标转为镜头目标，实际镜头位置会被地图边界裁住；目标若在可到达范围外，旧实现与上一轮剩余时间实现都可能无法触发移动完成回调。本轮仅在`GameRPGSceneMovement.Update`将实际移动终点裁到可到达镜头边界，到达后仍保留原事件格坐标并触发原回调。脚本编译及四场景Missing Script检查通过，唯一Development包已在原路径重建并通过签名校验。后续复核确认用户提供的洞窟片段实际进入战斗场景，故该RPG修正不作为此片段顿挫已解决的证据。详见[验证记录](verification.md#2026-11-25-rpg剧情镜头地图边界)。
+
+## 2026-11-25 战斗提示与剧情镜头（Development 包已重建，视觉手感待验收）
+
+战斗技能／物品使用标题及获得物品提示已改为与对话文字相同的RGB(169,105,38)，并关闭文字节点的Shadow。非战斗RPG剧情事件镜头平移与角色跟随镜头跨格移动已改为保留本帧剩余时间，避免衔接时空等下一帧；未修改剧情目标、地图或场景资产。Unity脚本编译与四场景Missing Script检查通过，唯一Development应用已在原路径重建成功。GIF可见间歇性的静止帧和较大位移，仍需运行时确认是否另有渲染掉帧；最终视觉与手感待人工验收。详见[验证记录](verification.md#2026-11-25-战斗提示与剧情镜头)。
+
+## 2026-11-25 光标、标题可读性与游戏速度（Development 包已构建，视觉手感待验收）
+
+手动方向键连续移动时，光标跨格保留本帧未用完的位移，避免每格末尾短步；单次移动和非手动剧情／AI光标仍保留原路径。战斗中的技能及物品使用标题、获得物品提示统一使用对话框棕色。设置页在“对话速度”下新增“游戏速度”1×／1.25×／1.5×／2×，默认1×，使用新独立PlayerPrefs键，不修改游戏存档；倍率通过`Time.timeScale`影响使用游戏时间的剧情、战斗、动画、光标及等待，视频在平台支持时同步设置播放倍率。macOS隐藏窗口暂停和移动端剧情长按加速仍按各自原路径恢复时间倍率。
+
+Unity脚本编译及四场景Missing Script检查通过；用户退出旧应用后，唯一Development应用在原路径重建成功并通过严格签名校验。新包设置页简繁截图已核看，运行时设置／对话／奖励提示检查44项通过。实际战斗中的光标手感、技能标题颜色和非1×视频音频仍待人工验收。详见[本次验证记录](verification.md#2026-11-25-光标与游戏速度)。
+
+## 2026-11-24 macOS 官网 Release DMG（已公证，待发行验收）
+
+新增独立 Release 输出，不覆盖原有 Development 应用。Unity Player 构建成功，包内 `CFBundleIdentifier=com.ideaboxapps.swordsman`、`1.0.0 (1)`、Universal `x86_64 arm64`；既有高清资源后处理通过，固定 Release 路径已纳入 LZFSE 校验白名单。`.app` 已用本机 Developer ID Application 与 Hardened Runtime 签名并通过严格校验；Development 应用退出后，Release 应用已在本机实际启动，进程和英文窗口标题通过检查，并正常退出。官网 DMG 已获 Apple 公证 `Accepted`、装订票据，并通过本机 Gatekeeper、签名与镜像校验；正式文件位于 `Builds/macOS/Release/`。尚需干净环境安装、玩法/音视频/存读档、Intel 真机与授权许可验收，未上传官网。详细过程见 [发布记录](macos-release.md)。
+
+## 2026-11-24 macOS 窗口标题与应用图标（Development 包已实测）
+
+按用户最新要求，Unity `productName` 保持 `Swordsman`，仅由 macOS 构建入口把包内 `CFBundleName` 设为 `Swordsman: Heaven’s Fall`。此前直接把 `.icns` 原图设为 Dock 图标会显示方角；现改为读取系统处理后的应用图标，唯一 Development 应用已重建，实际窗口标题与 Dock 水墨人物／剑圆角图标均通过截图核对。此结果覆盖下方 2026-11-19 “productName 已改英文名”的历史描述。当前测试包仍是 Development、ad-hoc 签名；其后的独立 Release 候选包状态见上节。证据见[本轮验证](verification.md#2026-11-24-macos-窗口标题与图标复验)。
+
+## 2026-11-24 iOS 真机 Xcode 工程已刷新（待真机安装验收）
+
+`SwordsmanIosBuild.BuildDeviceChapterTestsAllChapters` 已重新导出唯一真机工程 `Builds/iOS/Device/Swordsman-ChapterTests-AllChapters/Unity-iPhone.xcodeproj`，包含当前报幕画框与其他已接入修改。Unity 四场景校验 `missingScripts=0`、Device 导出 `Succeeded`（0 错误、9 条既有警告）；Xcode `iphoneos` Debug 无签名编译 `BUILD SUCCEEDED`，arm64、Bundle ID `com.ideaboxapps.swordsman`。当前设备在 CoreDevice 中显示可用，但本轮尚未签名、安装或运行；真机画面待用户在 Xcode 部署后确认。`Builds/iOS/Device/Swordsman-ChapterTests-AllChapters-Device-Debug.ipa` 仍是 2026-11-20 的旧文件，不能用它验收本轮代码。证据见[验证记录](verification.md#2026-11-24-ios-真机工程刷新)。
+
+## 2026-11-20 iOS 真机开发包（已构建，待设备验收）
+
+已新增独立的真机构建入口 `SwordsmanIosBuild.BuildDeviceChapterTestsAllChapters`，使用 iOS Device SDK、arm64 和独立的 `Builds/iOS/Device/` 输出，不复用模拟器宏。Unity 四场景校验 `missingScripts=0`，真机 Xcode 工程导出成功；Xcode `iphoneos` Debug 编译与现有开发描述文件签名成功，产物为 `Builds/iOS/Device/Swordsman-ChapterTests-AllChapters-Device-Debug.ipa` 和 `DerivedData/Build/Products/Debug-iphoneos/Swordsman.app`。App 的 Bundle ID 为 `com.ideaboxapps.swordsman`，arm64、严格签名校验和内嵌描述文件设备登记均通过。
+
+本轮未能安装或运行：构建完成时手机在 CoreDevice 中显示 `unavailable`，安装请求无法取得设备连接状态。用户重新连接并解锁手机后，还需完成安装、启动、触控、剧情及资源显示实机验收。详情见[真机验证记录](verification.md#2026-11-20-ios-真机开发包构建)。以下较早章节记录当时的阶段状态。
+
+## 2026-11-20 MVP 历史网络能力退役（源码与场景已修改，构建待验证）
+
+按用户决定，历史错误日志上传、调试战斗存档传输和 Android 激活已从运行源码及标题场景中移除；旧 iOS 激活与 IAP 已在前一阶段删除。历史网络类及激活 UI/回调脚本和对应 meta 已物理删除，Android 本地存读档不再读取 `Active` 偏好；普通档与战斗档的字节格式、槽位和路径未改。当前源码中的 `GameSetting` 仍使用 `UnityWebRequest` 读取资源，设置页官网链接仍由用户点击打开；因此“删除历史服务端通信”不等于“完全没有网络能力”。本阶段尚未完成 Unity 场景编译或 Player 构建，不把历史模拟器包视为新代码的验证结果。详见[验证记录](verification.md#2026-11-20-mvp-历史网络能力退役)。
+
+## 2026-11-20 iOS 真机前置清理（源码已修改，构建待验证）
+
+用户决定移除旧 iOS 激活校验和 IAP。已删除场景切换时的 iOS 原生校验调用、对应原生声明、IAP 脚本及标题场景中的独立对象，并从历史网络类移除这两项专属请求。模拟器宏仍留在当前模拟器导出入口作构建标识，业务源码不再依赖该宏。Android 激活、错误日志上传和调试存档传输各有独立调用，本阶段未删除；因此不能宣称应用完全离线。当前 Xcode 导出仍只支持模拟器，真机导出、签名、运行和触摸验收尚未完成。macOS 和 iOS 均使用旧 Input API；iOS 暂存场景使用的 `StandaloneInputModule` 也属于旧输入体系，输入统一待专项处理。Unity 场景验证因全库资源重导入而在进入场景检查前终止，本轮仅完成静态检查，详见[验证记录](verification.md#2026-11-20-ios-旧激活与-iap-物理删除)。下方模拟器记录保留当时的历史状态，不代表此次清理已完成构建验证。
+
+## 2026-11-20 移动端剧情操作与开发构建空间
+
+iOS/Android Player 已接入虚拟键盘隐藏时的剧情轻触续页、长按 3 倍展示和视频安全区域“跳过”按钮；选项框出现时禁用全屏手势。iOS 模拟器已验证按钮可见、位置与完成回调，真实触控／长按及 Android 包仍待验收。iOS 构建现在每次先替换旧 Xcode 工程、DerivedData 和当前 iOS Bundle，失败时清理半成品暂存 Bundle；不再因一次复制失败遗留数 GiB 文件。详见[移动端剧情操作与构建清理验证](verification.md#2026-11-20-移动端剧情手势与-ios-构建清理)。
+
+## 2026-11-20 iOS 引擎启动页关闭
+
+iOS 模拟器构建入口现与 macOS 一样，在导出期间用 Unity 官方 Splash API 关闭“Made with Unity”页，结束时恢复工程原设置。iPhone 模拟器新 Debug 包冷启动录像确认：短暂黑屏后为工作室 Logo→原片头→菜单，未见 Unity 标识。真机和后续独立 Release 构建入口仍需单独验证。证据见[启动流程记录](startup-logo-prototype.md#2026-11-20-ios-关闭-unity-引擎启动页模拟器已验证)。
+
+## 2026-11-20 移动端工作室 Logo 与片头恢复
+
+已从源码确认 iOS 标题场景原本直接跳过片头，启动 Logo 也只允许 macOS。现让 iOS/Android 图形 Player 沿用 macOS 已有的 Logo→`Movie/Title`→菜单路径。该次 iOS 模拟器构建和冷启动录像已确认三个画面依次出现，阶段日志确认视频首帧后撤 Logo、结束后进菜单；素材、场景及 macOS 应用未修改。原生 Splash 当时未改，现已由上节所述后续构建关闭。Android 因缺 Build Support 尚未构建，真机和音频听感待验收。证据见[移动端启动流程记录](startup-logo-prototype.md#2026-11-20-移动端启动流程恢复ios-模拟器已验证)。
+
+## 2026-11-20 iOS 模拟器构建与移动端横屏
+
+各平台自动分页不再沿用 5 秒停顿，续页等待降至 0.4 秒并立即显示首字；macOS Editor Play Mode 与 iOS 模拟器已通过共享路径计时检查，Android 尚缺 Build Support。左右虚拟控制区仅在 iOS 按 `Screen.safeArea` 内移；QA 模拟器自动检查确认触控矩形均在安全区域内，长对话与显式换行检查继续通过。真实手指触控与阅读节奏待人工验收。隐藏虚拟键盘时的剧情操作已按上节实现。详见[全平台续页节奏](verification.md#2026-11-20-全平台对话续页节奏修正)及[iOS 安全区域验证](verification.md#2026-11-20-ios-分页节奏与虚拟键盘安全区域)。
+
+iOS 对话已按实际字体高度和自动换行分页，QA 模拟器自动检查确认中英文长段落及显式换行文本不漏字、不越界，英文单词不跨页拆开。iOS 战斗光标区分实体按键单次触发与虚拟方向键持续按压，并收紧取消键来源；输入行为尚需人工在战斗场景复现验收。详情见[对话分页与输入验证](verification.md#2026-11-20-ios-对话分页与战斗光标输入)。
+
+2026-11-22 用户 GIF 实际复现 iOS 模拟器战斗移动范围在快速连点后消失、光标回到人物；慢点正常。首次排除模拟器手柄按钮 0 的候选经用户重测仍复现，已撤回。Development 输入日志记录快速点击附近的 `KeyCode.C` 取消；临时 iOS 原生探针进一步确认同操作期间 UIKit 收到无修饰键 `c` 命令，工程内无双击转 C 业务回调。现仅从模拟器取消映射移除 `C`，用户按原操作重测确认红框保持、光标不回跳；真机输入分支未改。临时探针已移除，干净 Debug 构建成功并安装到 iPhone 17 Pro 模拟器，标题启动与包内 SHA 已核对；用户人工确认屏幕/实体 Esc 均正常取消选择。见[本轮排查记录](verification.md#2026-11-22-ios-模拟器战斗取消误触排查)。
+
+Unity `6000.3.28f1` 已安装同版本 iOS Build Support；唯一模拟器 Xcode 工程在 `Builds/iOS/Simulator/Swordsman-ChapterTests-AllChapters/`，Xcode Debug 模拟器应用在 `Builds/iOS/Simulator/DerivedData/Build/Products/Debug-iphonesimulator/Swordsman.app`。iOS 高清 Bundle 单独按 `BuildTarget.iOS` 生成，不复用 macOS Bundle。iOS 主屏幕和 App Store 图标的现代平台槽位均配置选定水墨图，导出的 AppIcon 及 iPhone 模拟器主屏幕已目视确认。Unity 移动端方向只允许左右横屏，iOS Xcode `Info.plist` 与最终应用均只声明这两个方向；该 Unity 设置由 iOS/Android 共用，Android 包尚未构建。
+
+模拟器构建专用宏排除缺失的历史 iOS 激活与 IAP 原生函数，并避免测试时调用旧激活网络接口；真实设备路径未修改，设备构建尚未验证。旧 `Unity.InputSystem.dll` 仅从 iOS 排除；iOS 构建对四场景生成临时副本，移除旧输入模块并配置 `StandaloneInputModule`，原 `InputActionReference` 序列化告警和标题页 Development Console 遮挡均已消失。经用户批准加入 OFL 授权的 Noto Sans SC，仅暂存到 iOS 构建；原 UGUI 文本框高度小于该字体行高且设置为截断，导致标题文字网格为零。iOS 运行时允许文本按实际行高绘制并扩高标题文本框后，标题四项和章节测试入口已在模拟器截图中可见。Device Hub 的 `Capture Keyboard` 原为关闭；开启后实体 Down 键进入 Unity，菜单连续两次从索引 0→1→2。其他场景文字、完整玩法/触摸输入与真实设备发行仍待验收。详见[输入与字体验证记录](verification.md#2026-11-20-ios-输入与字体修复验证)。
+
+## 2026-11-19 应用图标
+
+用户选定 `/Users/ideabox/Desktop/天地劫/Logo_水墨风.jpg` 作为应用图标。原图为1408×1408正方形；因剑柄和剑尖接近上下边缘，未裁切，仅等比转为1024×1024 RGB PNG `Assets/Icon/SwordsmanAppIcon.png`。Unity Standalone 8个和iOS旧版API的9个应用图标槽均指向该资源，导入时关闭mipmap和纹理压缩。唯一macOS Development应用已重建，包内 `PlayerIcon.icns` 实际包含1024、512、256、128、48、32、16像素图；核看1024/128/32像素均无额外裁切。首次启动时Dock仍显示占位图；已在macOS Player加载场景后使用包内同一图像刷新NSApplication图标，并再次重建唯一应用，实际Dock截图确认水墨图标显示。当前Unity安装缺少iOS平台扩展，现代iOS平台图标槽及iOS包尚未验证；Editor旧版槽位读回不等于iOS发行验收。证据见[应用图标验证](verification.md#2026-11-19-应用图标接入与包内验证)。
+
+## 2026-11-19 发行标识与 macOS 窗口名称
+
+用户提供的 Apple Developer Identifiers 截图显示显式 Bundle ID `com.ideaboxapps.swordsman` 已注册；工程已将 macOS/iOS 标识统一为该值。当时曾将 `productName` 与 macOS 窗口标题一并改为 `Swordsman: Heaven’s Fall`；2026-11-24 用户要求 `productName` 恢复为 `Swordsman`，当前状态见本页首节。游戏中文标题美术、玩法和存档代码未改；用户确认不存在已分发旧版，旧本地测试存档不做迁移。Mac 官网分发所需 Developer ID 正式签名和公证尚未执行，详情见[授权与发行记录](security-privacy-and-licensing.md#2026-11-19-发行规划与标识)及[本轮验证](verification.md#2026-11-24-macos-窗口标题与图标复验)。
+
+## 2026-11-19 Unity 6.3 LTS 当前基线
+
+工程已迁移至 Unity `6000.3.28f1`，内置 UGUI `2.0.0`。PC（macOS/Windows）默认窗口改为 `2560×1600`，macOS 唯一 Development 应用按此尺寸和 Universal 双架构构建；无损共享/HC/LZFSE、四场景 Missing Script=0、arm64 与 Rosetta x86_64 高清资源检查及 36 幕章节测试台通过。真 Intel Mac、正常游玩画质和音效仍待用户验收。最新命令、变更和证据见[验证指南](verification.md#2026-11-19-unity-63-lts-升级与唯一应用验证)。以下章节是历史阶段记录。
+
+2026-11-19 公司启动图已更新为原彩色标志加“碧游村工作室 / Biyou Village Studio”，沿用原 PNG 路径和 GUID。唯一 Development 应用重新构建成功、0 错误/0 警告；实际启动截图及片头撤层报告通过，新稿仍待用户视觉验收。见[启动记录](startup-logo-prototype.md#2026-11-19-公司启动图文字更新已构建待用户新稿实机验收)。
+
+用户曾在初次 Unity 6 Player 看到 `trial version` 与 `Development Build`。2026-11-19 再次以 Unity `6000.3.28f1` 构建唯一应用时，授权日志识别 Unity Personal、有效期 `Unlimited`；新包图形启动后标题页与“章节测试台”可见，右下角 `trial version` 已消失。`Development Build` 仍显示，符合当前 Debug 构建选项。未改许可文件、构建许可标志或引擎二进制；完整剧情、真 Intel Mac 和主观画质仍待用户验收。
+
 ## 2026-11-16 最新测试包：剧情对话速度与奖励提示
 
 唯一AllChapters应用已加入难度下方“对话速度：正常/快速”，默认正常且保存偏好，快速仅对城镇/战斗剧情文字及自动翻页使用1.5倍率；经验提示/选择框/动画不加速。奖励金币/物品提示改为停留2秒后0.3秒淡出，仍可Ent/Esc关闭。构建0错误/9既有警告，实际Player159项专项/回归通过，签名及603项保护文件校验通过。当前证据Logs/dialogue-speed-20261116/delivery.json；既有难度、统一重试熟练度规则及方案二按键保持。完整剧情手感待用户实机验收。
@@ -121,7 +211,7 @@
 正式非Development包不显示Development Build水印；当前唯一应用仍保持已验收的开发包。2026-11-13后续授权已解除公司Logo对开发包/章节测试标志/启用参数的依赖，源码在macOS图形运行默认显示，批处理和其他平台不启用。正式条件脚本编译及新程序集启用检查已通过，Editor无启用参数的默认启动、首内容帧撤层、跳过及缺片回归均通过；未构建Player、未重建或停止现有游戏。详见[启动记录](startup-logo-prototype.md)。
 
 - 更新日期：2026-11-03
-- 技术基线：Unity `2021.3.16f1c1`
+- 技术基线：Unity `6000.3.28f1`（2026-11-19 升级；旧基线见历史验证）
 - 目标平台：macOS
 - 状态：基于当前本地代码、配置和既有日志完成初次盘点
 

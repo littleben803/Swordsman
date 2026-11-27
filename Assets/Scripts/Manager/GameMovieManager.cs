@@ -19,6 +19,7 @@ public class GameMovieManager : Singleton<GameMovieManager>
     bool isPlaying;
     bool tracingStartup, preparingStartup, startupFrameReady, startupFailed, startupDecodedFrame;
     Coroutine startupRoutine;
+    Vector2Int movieScreenSize;
     public bool IsPlaying { get { return isPlaying; } }
 
     public override void initSingleton()
@@ -27,6 +28,8 @@ public class GameMovieManager : Singleton<GameMovieManager>
         videoPlayer = transform.Find( "Movie" ).GetComponent<VideoPlayer>();
         originalMovieTarget = videoPlayer.targetTexture;
         videoPlayer.loopPointReached += onPlayOver;
+        videoPlayer.prepareCompleted += ApplyMovieSpeed;
+        videoPlayer.started += ApplyMovieSpeed;
 
         rawImage.enabled = false;
 
@@ -60,9 +63,49 @@ public class GameMovieManager : Singleton<GameMovieManager>
 
     void OnDestroy()
     {
+        if ( videoPlayer != null )
+        {
+            videoPlayer.prepareCompleted -= ApplyMovieSpeed;
+            videoPlayer.started -= ApplyMovieSpeed;
+        }
         if ( titleMovieTarget == null ) return;
         titleMovieTarget.Release();
         Destroy( titleMovieTarget );
+    }
+
+    void ApplyMovieSpeed( VideoPlayer player )
+    {
+        if ( player.canSetPlaybackSpeed ) player.playbackSpeed = GameSetting.instance.GameSpeedMultiplier;
+    }
+
+    void LateUpdate()
+    {
+        if ( isPlaying ) FillMovieScreen();
+    }
+
+    void FillMovieScreen()
+    {
+        Vector2Int screenSize = new Vector2Int( Screen.width, Screen.height );
+        RectTransform movie = GetComponent<RectTransform>();
+        RectTransform canvas = movie.parent as RectTransform;
+        if ( canvas == null || canvas.rect.width <= 0 || canvas.rect.height <= 0 ) return;
+
+        RectTransform video = rawImage.rectTransform;
+        if ( movieScreenSize == screenSize &&
+             Mathf.Abs( movie.rect.width * movie.localScale.x - canvas.rect.width ) < 0.01f &&
+             Mathf.Abs( movie.rect.height * movie.localScale.y - canvas.rect.height ) < 0.01f &&
+             video.anchorMin == Vector2.zero && video.anchorMax == Vector2.one &&
+             video.offsetMin == Vector2.zero && video.offsetMax == Vector2.zero ) return;
+
+        movie.anchoredPosition = Vector2.zero;
+        movie.SetSizeWithCurrentAnchors( RectTransform.Axis.Horizontal, canvas.rect.width / movie.localScale.x );
+        movie.SetSizeWithCurrentAnchors( RectTransform.Axis.Vertical, canvas.rect.height / movie.localScale.y );
+
+        video.anchorMin = Vector2.zero;
+        video.anchorMax = Vector2.one;
+        video.offsetMin = Vector2.zero;
+        video.offsetMax = Vector2.zero;
+        movieScreenSize = screenSize;
     }
 
     public void playMovieCenter( string str , OnEventOver over )
@@ -76,11 +119,13 @@ public class GameMovieManager : Singleton<GameMovieManager>
         onEventOver = over;
 
         gameObject.SetActive( true );
+        FillMovieScreen();
 
         if ( str == "Movie/Title" && SwordsmanStartupPrototype.Tracing ) BeginStartupTrace();
         VideoClip clip = Resources.Load<VideoClip>( str );
         if ( tracingStartup ) SwordsmanStartupPrototype.Mark( "video_resource_loaded" );
         videoPlayer.clip = clip;
+        ApplyMovieSpeed( videoPlayer );
         videoPlayer.Play();
 
         rawImage.enabled = true;
@@ -101,6 +146,7 @@ public class GameMovieManager : Singleton<GameMovieManager>
         videoPlayer.Stop(); onEventOver = over;
         SelectMovieRenderTarget( path );
         gameObject.SetActive( true ); rawImage.enabled = false;
+        FillMovieScreen();
         isPlaying = true; preparingStartup = true; startupFrameReady = false; startupFailed = false;
         BeginStartupTrace();
         startupRoutine = StartCoroutine( PrepareStartup( path ) );
@@ -166,6 +212,7 @@ public class GameMovieManager : Singleton<GameMovieManager>
         {
             SwordsmanStartupPrototype.Mark( "video_prepare_failed_or_timed_out" ); stopMovie(); yield break;
         }
+        ApplyMovieSpeed( videoPlayer );
         videoPlayer.Play();
         SwordsmanStartupPrototype.Mark( "video_play_requested" );
         deadline = Time.realtimeSinceStartup + 15f;
@@ -192,9 +239,11 @@ public class GameMovieManager : Singleton<GameMovieManager>
         onEventOver = over;
 
         gameObject.SetActive( true );
+        FillMovieScreen();
 
         VideoClip clip = Resources.Load<VideoClip>( str );
         videoPlayer.clip = clip;
+        ApplyMovieSpeed( videoPlayer );
         videoPlayer.Play();
 
         rawImage.enabled = true;

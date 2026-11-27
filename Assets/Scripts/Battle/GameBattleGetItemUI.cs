@@ -15,6 +15,8 @@ public class GameBattleGetItemUI : GameUI<GameBattleGetItemUI>
     public override void initSingleton()
     {
         text = transform.Find( "text" ).GetComponent<Text>();
+        text.color = new Color32( 169, 105, 38, 255 );
+        foreach ( Shadow shadow in text.GetComponents<Shadow>() ) shadow.enabled = false;
     }
 
     public override void onUnShow()
@@ -34,7 +36,8 @@ public class GameBattleGetItemUI : GameUI<GameBattleGetItemUI>
 
         time += Time.deltaTime;
 
-        if ( time > 2.0f )
+        // The scene's 0.3 s fade-out brings the total visible time to about 1.5 s.
+        if ( time > 1.2f )
         {
             unShowFade();
             time = 0.0f;

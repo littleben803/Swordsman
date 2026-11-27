@@ -24,12 +24,23 @@ public class GameTitleUI : GameUI<GameTitleUI>
         {
             backgroundImage.sprite = SwordsmanHd4xSpriteResolver.Resolve( backgroundImage.sprite );
             ExpandTitleBackgroundViewport( backgroundImage );
+            SwordsmanMobileBackdrop.FillScreen( backgroundImage );
         }
 
         text[ 0 ] = transform.Find( "title/new" ).GetComponent<Text>();
         text[ 1 ] = transform.Find( "title/load" ).GetComponent<Text>();
         text[ 2 ] = transform.Find( "title/loadBattle" ).GetComponent<Text>();
         text[ 3 ] = transform.Find( "title/help" ).GetComponent<Text>();
+
+#if UNITY_IOS && !UNITY_EDITOR
+        // The bundled Chinese font has taller and wider line metrics than the original fallback.
+        foreach ( Text item in text )
+        {
+            Vector2 size = item.rectTransform.sizeDelta;
+            item.rectTransform.sizeDelta = new Vector2( Mathf.Max( size.x, 124 ), Mathf.Max( size.y, 36 ) );
+            item.horizontalOverflow = HorizontalWrapMode.Overflow;
+        }
+#endif
 
         agreement = transform.Find( "agreement" ).GetComponent<Text>();
         version = transform.Find( "version" ).GetComponent<Text>();

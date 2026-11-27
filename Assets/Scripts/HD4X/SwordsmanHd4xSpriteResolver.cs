@@ -771,7 +771,8 @@ public static partial class SwordsmanHd4xSpriteResolver
             loadedUISprites.Add( legacySprite );
             return legacySprite;
         }
-        if ( candidate != null && HasMatchingWorldGeometry( legacySprite, candidate ) )
+        if ( candidate != null && ( HasMatchingWorldGeometry( legacySprite, candidate ) ||
+             SwordsmanCampWideArt.MatchesReplacement( legacySprite, candidate ) ) )
         {
             LogActivationOnce( "Static atlas " + spec.textureName );
             return candidate;

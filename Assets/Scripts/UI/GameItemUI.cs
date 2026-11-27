@@ -54,6 +54,12 @@ public class GameItemUI : GameUI<GameItemUI>
 
         moneyText = transform.Find( "money" ).GetComponent<Text>();
         itemText = transform.Find( "item" ).GetComponent<Text>();
+        itemText.alignment = TextAnchor.MiddleLeft;
+        itemText.fontSize = 21;
+        itemText.resizeTextForBestFit = true;
+        itemText.resizeTextMinSize = 18;
+        itemText.resizeTextMaxSize = 21;
+        itemText.rectTransform.anchoredPosition += new Vector2( 0f, 4f );
     }
 
     void clear()

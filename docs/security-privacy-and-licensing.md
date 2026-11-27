@@ -1,11 +1,11 @@
 # 安全、隐私与授权边界
 
-- 更新日期：2026-10-26
-- 状态：初始代码审查结论；正式发行前仍需人工和法律层面确认
+- 更新日期：2026-11-26
+- 状态：用户已确认游戏改编授权、发行规划及 macOS Release 的 Firebase Analytics 接入；授权文件范围、第三方许可及正式发行配置仍待核对
 
 ## 总体原则
 
-当前目标平台是 macOS，不代表历史移动端功能已经清除。代码中仍有网络、激活、日志上传和支付相关实现，发行或恢复功能前必须确认真实数据流和服务状态。云存档已于2026-11-12移除。
+当前主要目标平台是 macOS，移动端规划为海外发行。旧 iOS 激活与 IAP、Android 激活、调试战斗存档传输和错误日志上传均已按用户决定从源码和场景移除，尚待新构建验证。云存档已于2026-11-12移除。用户已授权 macOS 官网 Release 接入 Firebase Analytics；Crashlytics 和 iOS Analytics 仍需独立接入与验证。
 
 未经用户明确授权：
 
@@ -17,11 +17,31 @@
 
 Development Build 当前启用了 `AllowDebugging`，运行时会打开托管调试监听并发送 Unity Player discovery 组播。这只允许用于受控的本地开发环境；发布构建必须关闭 Development Build/Script Debugging 并重新检查网络行为。
 
+## Firebase Analytics（macOS 官网 Release）
+
+2026-11-26 用户授权使用 Firebase Apple 原生 `FirebaseAnalyticsCore` 13.2.0，通过本机动态库 Bridge 接入 macOS 官网 Release。Unity Editor、Development 构建和 iOS 导出当前不启用。配置文件保存在被 Git 忽略的 `Builds/Tools/Firebase/GoogleService-Info.plist`，构建时复制进应用；仓库只保存桥接源码和 SwiftPM 版本锁，不提交配置、SDK 二进制或用户数据。`FirebaseAnalyticsCore` 不包含广告标识符支持；没有设置用户 ID，也没有把存档、输入文本、设备序列号作为自定义事件参数。SDK 自身仍会采集用于分析的安装/应用实例标识、设备及应用信息、会话等数据，并向 Firebase/Google 发送；地区统计以 SDK 的地理推断为准。隐私政策及适用平台的隐私申报应覆盖实际 SDK 自动采集和网络传输，不能只列下表自定义事件。
+
+| 事件名 | 触发条件 |
+| --- | --- |
+| `game_launch` | 游戏进程启动，单次启动记录一次；Events 的事件次数对应启动 PV，触发用户数对应 SDK 口径的 UV |
+| `title_new_game_click` | 标题菜单点击“初章初始”并通过启动保护 |
+| `title_continue_game_click` | 标题菜单点击“前历再续” |
+| `title_battle_replay_click` | 标题菜单点击“战阵重现”且存在可回放战斗 |
+| `title_settings_help_click` | 标题菜单点击“设定帮助” |
+| `settings_studio_website_click` | 设置页点击访问工作室网站，调用系统浏览器前 |
+| `mac_popover_open` | 菜单栏小窗由隐藏转为显示；重复激活已显示小窗不重复记 |
+| `mac_popover_product_page_click` | 点击小窗上方产品图标 |
+| `mac_popover_return_to_game_click` | 点击小窗底部“回到游戏”按钮 |
+| `mac_popover_check_update_click` | 点击小窗底部“检查更新”按钮 |
+| `mac_update_install_confirmed` | 用户在 Sparkle 更新提示中选择安装，附 `target_version`；不代表下载或安装成功 |
+
+Firebase 控制台的事件次数和触发用户数分别用于各事件 PV/UV；UV 是 SDK 识别到的应用实例或用户口径，并非真实人数或跨设备去重人数。`target_version` 如需在标准报表中筛选，应在 GA4 管理界面登记为事件级自定义维度。Crashlytics 尚未接入，控制台的崩溃数据不能据此认为可用。
+
 ## 已发现的历史能力
 
 ### 网络访问
 
-`Assets/Scripts/Base/GamePHP.cs` 使用 `UnityWebRequest` 实现历史服务端通信，仍涉及调试存档上传/下载、激活、日志或平台校验。文档和日志中不得复制真实服务地址、参数或用户标识。修改前应确认服务所有权、TLS、认证、超时、重试、错误提示和数据保留政策。
+历史 `GamePHP.cs` 曾通过 `UnityWebRequest` 向旧项目服务端传输错误日志、调试战斗存档和激活请求；该类及其调用现已物理删除。源码中的 `GameSetting` 仍用 `UnityWebRequest` 读取资源，设置页官网链接由用户点击后交给系统浏览器；不能把它们等同于旧服务端上传。文档和日志中不得复制历史服务地址、参数或用户标识。
 
 ### 2026-11-14 设置页外链与评价退役
 
@@ -33,11 +53,11 @@ Development Build 当前启用了 `AllowDebugging`，运行时会打开托管调
 
 ### 日志上传
 
-代码存在把错误信息交给历史网络层的路径。日志可能包含堆栈、设备环境和运行状态。启用前必须列出字段并脱敏，禁止上传存档、稳定设备标识或凭据。
+旧错误回调曾把堆栈及设备标识交给历史网络层，并触发战斗调试存档传输；本轮已移除这些运行路径。未来若使用 Crashlytics，应独立确定采集字段、用户告知及上传策略，不恢复旧传输代码。
 
 ### 激活与支付
 
-工程保留 Android 激活、iOS 条件编译校验以及 `DllImport("__Internal")` 支付/原生接口。不得自行迁移、模拟、绕过或删除；去留属于产品和合规决定。
+2026-11-20 用户决定删除旧 iOS 激活与 IAP，并进一步决定 MVP 不做 Android 激活。相应原生声明、支付/激活脚本、UI、`Active` 存档门禁及旧服务端方法已移除；本地存档格式不变。
 
 ## 本地数据
 
@@ -57,7 +77,7 @@ Development Build 当前启用了 `AllowDebugging`，运行时会打开托管调
 
 ## 内容与第三方授权
 
-根目录 `LICENSE` 为 Apache License 2.0，但不能据此认定所有内容均适用该许可证。发行前应逐项核查：
+2026-11-19，用户确认已取得相关游戏改编授权。此项为用户提供的授权状态，仓库尚未归档授权文件；正式发行前由负责人核对许可主体、游戏名称和商标、改编与分发权、地域、平台、期限、语言及宣传素材的具体范围。根目录 `LICENSE` 为 Apache License 2.0，但不能据此认定所有内容均适用该许可证。仍需逐项核查：
 
 - 《天地劫：神魔至尊传》名称、商标、角色、剧情和关卡内容
 - 图片、Sprite、贴图、字体和 UI 素材
@@ -70,9 +90,18 @@ Development Build 当前启用了 `AllowDebugging`，运行时会打开托管调
 
 每项记录来源、版本、许可证、修改情况、署名要求、再分发条件和发行范围。缺乏证据时标记“待确认”，不能推断为可商用。
 
+## 2026-11-19 发行规划与标识
+
+- 海外市场英文名及 macOS 窗口标题：`Swordsman: Heaven’s Fall`（按用户指定保留弯引号）。2026-11-24 用户要求 Unity `productName` 保持 `Swordsman`，仅 macOS 构建时设置 `CFBundleName`；唯一 Development 应用已重建并实测窗口标题。中文标题画面美术不变。
+- 移动端：仅面向海外应用市场；中国大陆应用市场不上架。iOS App Store 的国家或地区可用范围需在 App Store Connect 单独配置并核对；Android 各市场另行配置。此规划不等于任何市场已经上架。
+- macOS：计划通过官网直接分发，使用本机杭州灵感盒子科技的 `Developer ID Application` 签名身份。2026-11-24 独立 Release DMG 已通过 Developer ID 签名、Apple 公证、装订和本机 Gatekeeper 验证，尚未完成全部发行验收或上传官网；状态见 [macOS 发布流程](macos-release.md)。`Apple Distribution` 身份不用于官网直发包的公证签名。
+- 标识：用户提供的 Apple Developer Identifiers 列表截图显示 `Swordsman Heaven Fall` 对应显式 Bundle ID `com.ideaboxapps.swordsman` 已注册。Unity 工程的 Standalone（含 macOS）与 iOS `applicationIdentifier` 已统一设置为该值；Android 标识未调整。此前测试包的 `CFBundleIdentifier` 为 `com.DefaultCompany.Swordsman`，仅属本地未分发版本。iOS 上架仍需在 App Store Connect 创建应用记录并配置海外可用地区；Mac 官网直发不因这一分发方式而必须创建 Mac App Store 应用记录。
+- 用户确认不存在已分发版本的旧存档，本次不做旧测试包存档迁移。旧本地测试数据不作为正式版本兼容承诺。
+- 本轮不修改签名设置、版本号、商店配置或正式分发流程。
+
 ## 发布前检查
 
-1. 确认正式产品名、Bundle Identifier、版本和发行主体。
+1. 核对改编授权文件的发行范围、正式产品名、Bundle Identifier、版本和发行主体。
 2. 确认网络能力保留、替换或关闭。
 3. 记录实际域名、传输字段和失败行为。
 4. 完成隐私清单与隐私政策核对。

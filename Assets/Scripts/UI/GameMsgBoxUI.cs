@@ -102,7 +102,8 @@ public class GameMsgBoxUI : GameUI< GameMsgBoxUI >
         {
             time += Time.deltaTime * playbackRate;
 
-            if ( time > 5.0f )
+            float wait = active.IsStopLine ? 0.4f : 5.0f;
+            if ( time > wait )
             {
                 onClick();
                 time = 0.0f;
@@ -133,7 +134,9 @@ public class GameMsgBoxUI : GameUI< GameMsgBoxUI >
         }
         else
         {
+            bool wasPageBreak = active.IsStopLine;
             active.onClick();
+            if ( wasPageBreak ) time = 0.0f;
         }
     }
 

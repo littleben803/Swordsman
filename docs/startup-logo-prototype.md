@@ -1,5 +1,23 @@
 # 启动计时与最小 Logo 原型
 
+## 2026-11-20 iOS 关闭 Unity 引擎启动页（模拟器已验证）
+
+`SwordsmanIosBuild.BuildSimulator` 现在与 macOS 构建入口一致：仅在导出 Player 期间通过 Unity 6 官方 `PlayerSettings.SplashScreen.show=false`、`showUnityLogo=false` 关闭引擎启动页，随后恢复 Editor 设置及 `ProjectSettings.asset` 原字节。工程的原始 Splash 值仍为 `1/1`，工作室 Logo、`Movie/Title`、场景及 Xcode 签名配置未改。该规则目前只接入 iOS 模拟器构建入口；后续若另建真机/Release 构建入口，须同样设置并单独验证。
+
+Unity 导出 `Logs/app-icon-20261120/build-ios-simulator-splash-off.log` 为 `Succeeded`、0错误/0警告；Xcode Debug `xcodebuild-splash-off.log` 为 `BUILD SUCCEEDED`（含 Unity/Xcode 生成代码旧警告）。在 iPhone 17 Pro iOS 26.5 模拟器安装新包并冷启动，`ios-splash-off-review.mp4` 可见短暂黑屏→碧游村工作室 Logo→原片头→标题菜单，没有 Unity 标识；`ios-console-splash-off.log` 记录工作室 Logo 首绘、视频首内容帧及片头结束。旋正关键帧为 `ios-splash-off-17s.png`、`ios-splash-off-18s.png`。录屏无声，音效听感和真机启动仍待验证。
+
+## 2026-11-20 移动端启动流程恢复（iOS 模拟器已验证）
+
+`SwordsmanStartupPrototype.Supported` 原只允许 macOS，`GameSceneTitle.Start` 又在 `UNITY_IPHONE` 下直接调用 `onTitleMovieOver()`，因此 iOS 在标题场景跳过工作室 Logo 和 `Movie/Title` 片头。现将图形模式的 iOS/Android 纳入同一启动层，并让标题场景统一调用既有 `playStartupPrototype("Movie/Title", onTitleMovieOver)` 路径；原 PNG、视频、首内容帧后撤层、结束回调、场景顺序和 macOS 逻辑未改。Android Build Support 当前未安装，Android 仅完成代码路径接入，未构建或运行验证。
+
+iOS 模拟器 Unity 导出日志 `Logs/app-icon-20261120/build-ios-simulator-startup-restored.log` 为 `Succeeded`、0错误/20条旧代码警告，Xcode Debug 日志 `Logs/app-icon-20261120/xcodebuild-startup-restored.log` 为 `BUILD SUCCEEDED`。冷启动录像精简并旋正为 `Logs/app-icon-20261120/ios-startup-restored-review.mp4`（12 秒），目视确认工作室 Logo、片头动画和菜单顺序；对应旋正截图为 `ios-startup-logo-upright.png`、`ios-startup-movie-upright.png`、`ios-startup-menu-upright.png`。`ios-console-startup-restored.log` 中 Logo 首绘约 2.33 秒、视频首内容帧约 3.28 秒、撤层约 3.64 秒、片头结束约 8.01 秒（均为该次 Unity 进程时间），未见视频错误。录像是无声的模拟器屏幕录制，音效听感及真机表现仍待验收；引擎原生 Splash 阶段未改变。
+
+## 2026-11-19 公司启动图文字更新（已构建，待用户新稿实机验收）
+
+当前启动页仍由 `SwordsmanStartupPrototype` 加载 `Assets/Resources/StartupPrototype/PortraitStill.png`，保持单张透明 PNG、原 GUID `981a079c580e946d9a4e6b5bb21f132d`、2560×1600 RGBA32、1280×800 逻辑满屏显示和原片头首内容帧后撤层。按用户附件改为左侧原彩色标志、右侧“碧游村工作室 / Biyou Village Studio”。新稿为 `Builds/design/company-logo-20261119/biyou-village-startup-v1.png`，SHA256 `4cc8221573e838d33e7fb0931dd484a834930018e79a6653c83ab14eb79ee097`；可复现的 CoreGraphics/CoreText 排版脚本在同目录 `render.swift`。原标志从此前批准图复制，迁移前后对应区域 RGBA 逐像素完全一致；三张图像生成候选因标志/字缘失真未接入。未添加运行时字体、文字控件、加载动画或新依赖。此前批准图仍在原归档目录，供对照。
+
+`SwordsmanStartupPrototypeValidation.ConfigureAndValidate` 通过新稿哈希、原 GUID/导入规格、四场景 `missingScripts=0` 和脚本编译。唯一入口 `SwordsmanMacBuild.BuildDevelopmentPlayerChapterTestsAllChapters` 直接重建唯一应用，`Succeeded`、0 错误/0 警告、总耗时 926.407 秒，1819 项高清 Bundle 全部复用且 0 重导入；签名严格验证通过，主程序为 `x86_64 arm64`。新 Player 图形运行退出 0、`player-runtime.json` 的 `passed=true`，实拍 `captures/logo.png` 显示新稿无裁切和无 HD 标记，原片首内容帧后撤层、结束回调通过；`Development Build` 水印仍是调试包预期。证据在 `Logs/startup-company-logo-20261119/`，用户对新稿的主观视觉验收待确认。
+
 ## 2026-11-17 设计师v2片头资源交接（已构建，待用户实机验收）
 
 设计师v2的`Movie/Title`仍为1280×800、24fps、130帧，首帧已有星光。`GameMovieManager`沿用片头专用1280×800 RenderTexture，在第0帧完成一次视频渲染后撤公司Logo；剧情视频继续使用原共享320×200目标。唯一AllChapters已更新并通过实际Player自动启动检查，证明Logo到视频首帧再到标题场景的顺序；高清视觉、音效听感和末帧衔接仍待用户实机验收。v2来源、SHA、压缩与图集见 [title-animation-hd.md](title-animation-hd.md) 顶部记录；下文原片第0帧全黑的结论只适用于旧视频。
@@ -11,7 +29,7 @@
 资源Bundle、稳定导入缓存、原版资源、批准稿/原始生成输入、评审和最小验证证据继续保留。下文旧应用名、独立输出及保留说明仅是历史记录，不是当前保留清单或后续打包指令。本轮清理未改变资源、美术或用户实机验收状态。
 
 
-## 公司 Logo 启动页（2026-11-13，当前方案）
+## 公司 Logo 启动页（2026-11-13，此前已验收方案）
 
 用户确认 `Builds/design/company-logo-20261113/ideabox-company-startup-v1.png` 为终稿并授权接入、验证和更新唯一AllChapters应用。原文件2560×1600 RGBA逐字节复制到 `Assets/Resources/StartupPrototype/PortraitStill.png`，沿用原GUID。Unity单图导入为RGBA32未压缩、NPOT None、无mipmap、Alpha FromInput/Transparency、Bilinear/Clamp，Standalone max4096，避免缩小批准稿。
 

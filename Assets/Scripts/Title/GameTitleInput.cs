@@ -19,8 +19,17 @@ public class GameTitleInput : Singleton<GameTitleInput>
     
 
 
+    GameSaveEditorPanel saveEditor;
+
+    void OnDestroy()
+    {
+        if (saveEditor != null) saveEditor.Dispose();
+    }
+
     void Update()
     {
+        if (saveEditor == null) saveEditor = new GameSaveEditorPanel();
+        if (saveEditor.HandleFrame()) return;
         confirm = false;
         cancel = false;
 

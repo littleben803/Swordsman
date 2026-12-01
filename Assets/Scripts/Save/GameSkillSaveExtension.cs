@@ -53,6 +53,25 @@ public static class GameSkillSaveExtension
         }
     }
 
+    // Save editor changes only core fields. Preserve the trailer payload verbatim.
+    internal static void CheckAndRefreshDigest(byte[] original, byte[] candidate, int coreSize)
+    {
+        int header = original.Length - HeaderSize;
+        for (int i = 0; i < Magic.Length; i++)
+            if (original[header + i] != Magic[i]) return;
+        int core = BitConverter.ToInt32(original, header + 8);
+        int length = BitConverter.ToInt32(original, header + 12);
+        if (core != coreSize || length < 1 || length > header - core)
+            throw new InvalidDataException("存档技能扩展格式无效。");
+        byte[] payload = new byte[length];
+        Buffer.BlockCopy(original, header - length, payload, 0, length);
+        byte[] checksum = Digest(original, core, payload);
+        for (int i = 0; i < checksum.Length; i++)
+            if (checksum[i] != original[header + 16 + i])
+                throw new InvalidDataException("存档技能扩展校验失败。");
+        Digest(candidate, core, payload).CopyTo(candidate, header + 16);
+    }
+
     // On an old save, clear any extras left in live objects by a previous load.
     // A corrupt extension falls back to its untouched legacy ten-slot core, with a visible log warning.
     public static bool Read( byte[] bytes, int minimumCoreLength, GameUnitBase[] units )

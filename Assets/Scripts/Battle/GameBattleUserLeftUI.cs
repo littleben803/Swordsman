@@ -40,7 +40,7 @@ public class GameBattleUserLeftUI : GameUI<GameBattleUserLeftUI>
         top = true;
 #endif
 
-        trans.anchoredPosition = top ? new Vector2( 0.0f , 166.0f + GameCanvasScale.instance.Height - GameDefine.SCENE_HEIGHT ) : Vector2.zero;
+        trans.anchoredPosition = top ? new Vector2( GameCanvasScale.instance.BattleStatusSidePadding , 166.0f + GameCanvasScale.instance.Height - GameDefine.SCENE_HEIGHT ) : Vector2.zero;
 
         text.text = unit.Name;
 

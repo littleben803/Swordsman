@@ -168,7 +168,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             GameObject obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
             leftAnimation = obj.GetComponent<GameAnimation>();
-            leftAnimation.UI = true;
+            leftAnimation.EnableBattleEffectUI();
             leftAnimation.showFrame( 6 + ( leftAnimation.safHead.count3[ 0 ] == 0 ? 1 : leftAnimation.safHead.count3[ 0 ] ) );
             Transform trans = obj.transform;
             trans.SetParent( left.transform );
@@ -187,7 +187,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
             attackerAnimation = obj.GetComponent<GameAnimation>();
-            attackerAnimation.UI = true;
+            attackerAnimation.EnableBattleEffectUI();
             attackerAnimation.onAnimationEvent = onAnimationEvent;
             trans = obj.transform;
             trans.SetParent( left.transform );
@@ -203,7 +203,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             GameObject obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
             rightAnimation = obj.GetComponent<GameAnimation>();
-            rightAnimation.UI = true;
+            rightAnimation.EnableBattleEffectUI();
             rightAnimation.showFrame( 6 + ( rightAnimation.safHead.count3[ 0 ] == 0 ? 1 : rightAnimation.safHead.count3[ 0 ] ) );
             Transform trans = obj.transform;
             trans.SetParent( right.transform );
@@ -222,7 +222,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
             attackerAnimation = obj.GetComponent<GameAnimation>();
-            attackerAnimation.UI = true;
+            attackerAnimation.EnableBattleEffectUI();
             attackerAnimation.onAnimationEvent = onAnimationEvent;
             trans = obj.transform;
             trans.SetParent( right.transform );
@@ -346,7 +346,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
         GameObject obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
         rightAnimation = obj.GetComponent<GameAnimation>();
-        rightAnimation.UI = true;
+        rightAnimation.EnableBattleEffectUI();
         rightAnimation.showFrame( 6 + ( rightAnimation.safHead.count3[ 0 ] == 0 ? 1 : rightAnimation.safHead.count3[ 0 ] ) );
         Transform trans = obj.transform;
         trans.SetParent( right.transform );
@@ -371,7 +371,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
         obj = Instantiate<GameObject>( obj1 );
         leftAnimation = obj.GetComponent<GameAnimation>();
-        leftAnimation.UI = true;
+        leftAnimation.EnableBattleEffectUI();
         leftAnimation.showFrame( 6 + ( leftAnimation.safHead.count3[ 0 ] == 0 ? 1 : leftAnimation.safHead.count3[ 0 ] ) );
         trans = obj.transform;
         trans.SetParent( left.transform );
@@ -401,7 +401,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             obj = Instantiate<GameObject>( obj1 );
             attackerAnimation = obj.GetComponent<GameAnimation>();
-            attackerAnimation.UI = true;
+            attackerAnimation.EnableBattleEffectUI();
             attackerAnimation.onAnimationEvent = onAnimationEvent;
             trans = obj.transform;
             trans.SetParent( left.transform );
@@ -436,7 +436,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             obj = Instantiate<GameObject>( obj1 );
             attackerAnimation = obj.GetComponent<GameAnimation>();
-            attackerAnimation.UI = true;
+            attackerAnimation.EnableBattleEffectUI();
             attackerAnimation.onAnimationEvent = onAnimationEvent;
             trans = obj.transform;
             trans.SetParent( right.transform );
@@ -505,7 +505,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
         GameObject obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
         rightAnimation = obj.GetComponent<GameAnimation>();
-        rightAnimation.UI = true;
+        rightAnimation.EnableBattleEffectUI();
         rightAnimation.showFrame( 6 + ( rightAnimation.safHead.count3[ 0 ] == 0 ? 1 : rightAnimation.safHead.count3[ 0 ] ) );
         Transform trans = obj.transform;
         trans.SetParent( right.transform );
@@ -522,7 +522,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
         obj = Instantiate<GameObject>( SwordsmanHd4xResources.LoadPrefab( path ) );
         leftAnimation = obj.GetComponent<GameAnimation>();
-        leftAnimation.UI = true;
+        leftAnimation.EnableBattleEffectUI();
         leftAnimation.showFrame( 6 + ( leftAnimation.safHead.count3[ 0 ] == 0 ? 1 : leftAnimation.safHead.count3[ 0 ] ) );
         trans = obj.transform;
         trans.SetParent( left.transform );
@@ -550,7 +550,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             obj = Instantiate<GameObject>( object1 );
             attackerAnimation = obj.GetComponent<GameAnimation>();
-            attackerAnimation.UI = true;
+            attackerAnimation.EnableBattleEffectUI();
             attackerAnimation.onAnimationEvent = onAnimationEvent;
             trans = obj.transform;
             trans.SetParent( left.transform );
@@ -585,7 +585,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             obj = Instantiate<GameObject>( object1 );
             attackerAnimation = obj.GetComponent<GameAnimation>();
-            attackerAnimation.UI = true;
+            attackerAnimation.EnableBattleEffectUI();
             attackerAnimation.onAnimationEvent = onAnimationEvent;
             trans = obj.transform;
             trans.SetParent( right.transform );
@@ -851,7 +851,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
                             GameObject obj = Instantiate( SwordsmanHd4xResources.LoadPrefab( path ) );
                             addAnimation = obj.GetComponent<GameAnimation>();
-                            addAnimation.UI = true;
+                            addAnimation.EnableBattleEffectUI();
 
                             obj.transform.SetParent( attackerAnimation.transform.parent );
                             obj.transform.localPosition = Vector3.zero;
@@ -866,7 +866,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
                             GameObject obj = Instantiate( SwordsmanHd4xResources.LoadPrefab( path ) );
                             addAnimation = obj.GetComponent<GameAnimation>();
-                            addAnimation.UI = true;
+                            addAnimation.EnableBattleEffectUI();
 
                             obj.transform.SetParent( attackerAnimation.transform.parent );
                             obj.transform.localPosition = Vector3.zero;
@@ -881,7 +881,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
                             GameObject obj = Instantiate( SwordsmanHd4xResources.LoadPrefab( path ) );
                             addAnimation = obj.GetComponent<GameAnimation>();
-                            addAnimation.UI = true;
+                            addAnimation.EnableBattleEffectUI();
 
                             obj.transform.SetParent( attackerAnimation.transform.parent );
                             obj.transform.localPosition = Vector3.zero;
@@ -1152,7 +1152,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             GameObject obj = Instantiate( SwordsmanHd4xResources.LoadPrefab( path ) );
             criticalAnimation = obj.GetComponent<GameAnimation>();
-            criticalAnimation.UI = true;
+            criticalAnimation.EnableBattleEffectUI();
 
             obj.transform.SetParent( attackerAnimation.transform.parent );
             obj.transform.localPosition = Vector3.zero;
@@ -1166,7 +1166,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             GameObject obj = Instantiate( SwordsmanHd4xResources.LoadPrefab( path ) );
             criticalAnimation = obj.GetComponent<GameAnimation>();
-            criticalAnimation.UI = true;
+            criticalAnimation.EnableBattleEffectUI();
 
             obj.transform.SetParent( attackerAnimation.transform.parent );
             obj.transform.localPosition = Vector3.zero;
@@ -1180,7 +1180,7 @@ public class GameBattleAttackUI : Singleton<GameBattleAttackUI>
 
             GameObject obj = Instantiate( SwordsmanHd4xResources.LoadPrefab( path ) );
             criticalAnimation = obj.GetComponent<GameAnimation>();
-            criticalAnimation.UI = true;
+            criticalAnimation.EnableBattleEffectUI();
 
             obj.transform.SetParent( attackerAnimation.transform.parent );
             obj.transform.localPosition = Vector3.zero;

@@ -57,13 +57,15 @@ public class GameCameraManager : Singleton<GameCameraManager>
     {
         mainCamera = GetComponent<Camera>();
 
-        float s = Screen.height / minSize;
-
         mainCamera.orthographicSize = minSize;
 
-        // camera height is real size 200 pix
+        UpdateViewport( Screen.width / (float)Screen.height );
+    }
+
+    private void UpdateViewport( float aspect )
+    {
         sceneHeight = minSize * 2;
-        sceneWidth = minSize * 2 * Screen.width / Screen.height;
+        sceneWidth = sceneHeight * aspect;
 
         sceneWidthHalf = sceneWidth / 2.0f;
         sceneHeightHalf = sceneHeight / 2.0f;
@@ -100,22 +102,51 @@ public class GameCameraManager : Singleton<GameCameraManager>
         }
     }
 
+    // Only battle assigns MapWidth. Narrow layers retain their existing framing.
+    private float ClampBattleLeft( float left )
+    {
+        return MapWidth >= sceneWidth && MapWidth > 0
+            ? Mathf.Clamp( left, 0f, MapWidth - sceneWidth )
+            : left;
+    }
+
+    private int viewportPixelWidth;
+    private int viewportPixelHeight;
+
+    private void LateUpdate()
+    {
+        if ( MapWidth <= 0 ) return;
+
+        int width = mainCamera.pixelWidth;
+        int height = mainCamera.pixelHeight;
+        if ( width > 0 && height > 0 &&
+            ( width != viewportPixelWidth || height != viewportPixelHeight ) )
+        {
+            UpdateViewport( mainCamera.aspect );
+            viewportPixelWidth = width;
+            viewportPixelHeight = height;
+        }
+
+        // A direct scene move can leave the cursor inside its follow dead zone.
+        // Validate the final horizontal position even when no follow step ran.
+        float left = PosXReal;
+        float boundedLeft = ClampBattleLeft( left );
+        if ( boundedLeft != left )
+        {
+            Vector3 position = transform.localPosition;
+            position.x = boundedLeft + sceneWidthHalf;
+            transform.localPosition = position;
+        }
+    }
+
     public void setPos( float x , float y )
     {
-        transform.position = new Vector3( x + sceneWidthHalf , y - sceneHeightHalf , -10.0f );
-
-#if UNITY_EDITOR
-//        Debug.Log(" transform.position " + transform.position.x);
-#endif
+        transform.position = new Vector3( ClampBattleLeft( x ) + sceneWidthHalf , y - sceneHeightHalf , -10.0f );
     }
 
     public void setPos( int x , int y )
     {
-        transform.position = new Vector3( x + sceneWidthHalf , y - sceneHeightHalf , -10.0f );
-
-#if UNITY_EDITOR
-//        Debug.Log(" transform.position " + transform.position.x);
-#endif
+        setPos( (float)x , y );
     }
 
     public bool canFollow( float x , float y , float lh )

@@ -23,6 +23,24 @@ public class GameCanvasScale : Singleton<GameCanvasScale>
         }
     }
 
+    public float BattleStatusSidePadding
+    {
+        get
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            float viewWidthPoints = SwordsmanIPhoneViewWidthPoints();
+            if ( viewWidthPoints > 0f )
+                return 44f * trans.rect.width / viewWidthPoints;
+#endif
+            return 0f;
+        }
+    }
+
+#if UNITY_IOS && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport( "__Internal" )]
+    private static extern float SwordsmanIPhoneViewWidthPoints();
+#endif
+
     RectTransform trans;
 
     private void Start()

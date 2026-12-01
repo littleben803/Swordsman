@@ -1,5 +1,35 @@
 # 验证指南
 
+## 2026-11-29 Windows 全章节手柄映射
+
+Windows 输入配置随独立构建副本生成。准备好副本后，在主工程根目录执行 `python3 scripts/prepare_windows_gamepad.py "$project_copy"`，再以 Win64 平台启动该副本的 Unity 构建。该步骤沿用现有游戏输入轴。标准 Xbox/Steam Input 布局 A/B/X/Y 分别绑定 Submit、Cancel、PageUp、PageDown，原 LB/RB、键盘和左摇杆绑定保留；实体十字键使用 Unity 旧输入系统的第 6/7 轴，与左摇杆共用 Horizontal/Vertical。Y 的旧 Info 绑定已从 Windows 副本移除，键盘 F/F1 保留。
+
+Unity 6000.3.28f1 的 Windows x64 Mono Development 构建成功，0 错误、9 条警告。已从最终 `data.unity3d` 反序列化 InputManager 核对按键、轴和反转设置；从资源索引逐段核对 20 段 VP8 哈希与上一版相同，验证高清 Bundle、四场景和 73 份章节数据。本轮与上一版保护清单比对 macOS 应用及原始视频文件一致。交付目录为 `Builds/Windows/Swordsman-ChapterTests-AllChapters/`，构建日志及校验报告见 `Logs/windows-gamepad-20261129/`。实体按键、方向和长按重复行为待 Deck 实测。
+
+## 2026-11-28 Windows 全章节测试包：全部过场 VP8
+
+在已通过 Steam Deck 实测的标题片基础上，将隔离副本里的 Forgeite 和 Movie_00 至 Movie_17 用 Unity Standalone VP8 高码率设置转码。标题片直接复用已验收的 WebM 字节；默认工程视频设置仍为原版。Windows x64 Mono Development 构建成功，0 错误、9 条警告，交付路径沿用下文 Windows 测试包目录。
+
+从最终 data.unity3d 读取视频索引并按偏移提取 resources.resource 中的 20 段视频，使用 ffprobe 和 ffmpeg 全片解码。全部为 VP8 / Vorbis，共 30,239 帧，逐片保持原分辨率、帧率、帧数和音轨声道数。高清 Bundle 和 73 个章节测试文件一致，主工程原始视频、对应 meta 和 macOS 应用文件在构建前后经过比对。本次报告与构建日志在 `Logs/windows-all-vp8-20261128/`。本轮新增 19 段的 Deck 运行效果待用户复验。
+
+
+## 2026-11-28 Steam Deck 标题片 VP8 单片对照
+
+Windows 全章节 Development 包在原路径更新。仅在隔离工程副本对 `Assets/Resources/movie/Title.mp4` 的 Standalone 导入设置启用 VP8；主工程默认构建设置仍沿用原视频。Player 构建成功，0 错误、9 条警告。读取最终 data.unity3d 中的资源引用并从 resources.resource 提取标题片，全片解码验证为 VP8、1280×800、24 fps、130 帧及双声道 Vorbis。其余 19 段过场与上版逐字节一致，Windows 高清 Bundle SHA-256 和 73 份章节文件通过校验。构建日志、临时工程配方差异和逐片报告在 `Logs/windows-title-vp8-20261128/`。用户在 Steam Deck 实测确认 VP8 标题片有画面、有声音，播完正常进入菜单；同一测试包中，之前出现彩条的剧情片仍显示彩条。
+
+## 2026-11-28 Windows x64 全章节 Development 测试包
+
+使用 Unity `6000.3.28f1`、Windows Build Support (Mono) 和完整本地资源。此次使用 APFS 临时工程副本运行，保留主工程活动平台及导入缓存。以下命令在准备好批准稿、导入缓存和章节数据的工程根目录执行；同一工程中的 Unity 构建须串行。
+
+```sh
+mkdir -p Logs/windows-x64-20261128
+"/Users/ideabox/Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app/Contents/MacOS/Unity" -batchmode -quit -projectPath "$PWD" -buildTarget Win64 -executeMethod SwordsmanWindowsBuild.BuildDevelopmentPlayerChapterTestsAllChapters -logFile "$PWD/Logs/windows-x64-20261128/build.log"
+```
+
+- Windows 专用 UnityFS Bundle 位于 `Builds/HD4X/static-mvp/unity-bundles/windows-x64/swordsman-hd4x`。按现有批准资源及导入配置校验输入，对产出执行图集与单张 Sprite 检查，覆盖 1,819 项。包内副本和独立产物的 SHA-256 均为 `2f1e5b06f3e7ac42076e9aada125358514794efb2053a80de49a648f8d5bf78c`。
+- 测试包目录为 `Builds/Windows/Swordsman-ChapterTests-AllChapters/`，入口为 `Swordsman.exe`。四场景按 Title、RPG、Camp、Battle 顺序构建，缺失脚本 0。Development Build 成功，0 错误、9 条警告，目录内文件共 4,404,334,004 字节。
+- `python3 Logs/windows-x64-20261128/verify_package.py Builds/Windows/Swordsman-ChapterTests-AllChapters` 验证主程序、UnityPlayer 与 Mono 运行库均为 x86-64 PE32+，同时核对主资源、托管程序集、高清包哈希、章节预设及 36 组检查点。73 份测试数据与源文件逐份一致。本轮证据在 `Logs/windows-x64-20261128/build.log` 和 `package.json`（同目录）。Windows 和 Steam Deck 运行验收待进行。
+
 ## 2026-11-25 洞窟剧情镜头2倍速顿挫诊断
 
 **后续定位与实测（2026-11-25）：** 下段为诊断过程记录，其“待构建和2×实测”状态已被后续验证取代。移除逐动画资源卸载后，超过200毫秒的极端长帧消失，但用户仍感到周期性顿挫。Profiler与日志显示约每0.5秒仍有60–67毫秒长帧；最终定位到macOS菜单栏每0.5秒跨Bridge取状态并在原生层重复读取三张图片。同一Development包临时禁用菜单栏后，用户确认镜头“很顺了，卡顿感消失了”。随后改为窗口隐藏／应用退后台时单次状态Bridge、原生窗口事件通知、一次性整点换图计时器和图片路径去重，撤回60 Hz VSync对照设置。默认启用菜单栏的新包构建记录为`Logs/battle-camera-boundary-20261125/mac-build-menu-events.log`（Succeeded、0错误、9条既有警告），`codesign --verify --deep --strict`通过；用户以2×重放确认镜头顺畅，关闭／唤回正常。四段主要平移的最长帧为17.6、15.8、9.3、9.4毫秒，均无超过33毫秒的帧。临时诊断代码已清理；整合新版浮窗布局的干净Development包随后重建成功，日志`Logs/battle-camera-boundary-20261125/mac-build-clean.log`记录Succeeded、0错误、9条既有警告，签名校验通过。新版布局待用户实机复核。

@@ -3226,6 +3226,14 @@ public static partial class SwordsmanHd4xBuild
         importer.npotScale = TextureImporterNPOTScale.None;
         importer.maxTextureSize = maxTextureSize;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
+
+        var ios = importer.GetPlatformTextureSettings( "iPhone" );
+        ios.name = "iPhone";
+        ios.overridden = true;
+        ios.maxTextureSize = maxTextureSize;
+        ios.format = TextureImporterFormat.ASTC_6x6;
+        ios.compressionQuality = 100;
+        importer.SetPlatformTextureSettings( ios );
     }
 
     static void ValidateStaticBundleAssets( AssetBundle bundle )

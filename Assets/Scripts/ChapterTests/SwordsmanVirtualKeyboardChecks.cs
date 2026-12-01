@@ -155,8 +155,8 @@ public sealed class SwordsmanVirtualKeyboardChecks : MonoBehaviour
         Capture( "keyboard-150" );
         yield return new WaitForSecondsRealtime( 0.2f );
         for ( int i = 0; i < 12; i++ ) GameHelpUI.instance.onSetting20();
-        Check( Mathf.Approximately( GameSetting.instance.touchScale, 1 ) &&
-            Mathf.Approximately( GameTouchRightUI.instance.transform.localScale.x, 1 ), "minimum scale 100%" );
+        Check( Mathf.Approximately( GameSetting.instance.touchScale, GameSetting.MinimumTouchScale ) &&
+            Mathf.Approximately( GameTouchRightUI.instance.transform.localScale.x, GameSetting.MinimumTouchScale ), "minimum keyboard scale" );
         GameSetting.instance.load(); Check( GameSetting.instance.virtualKeyboardEnabled, "enabled preference reload" );
         GameHelpUI.instance.select( GameHelpUI.KeyboardSelection );
         Check( GameHelpUI.instance.transform.Find( "keyboardOff" ) == null &&

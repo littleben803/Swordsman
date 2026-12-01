@@ -211,7 +211,7 @@ public class GameHelpUI : GameUI<GameHelpUI>
     {
         if ( !GameSetting.instance.virtualKeyboardEnabled ) return;
         select( index );
-        float scale = Mathf.Clamp( GameSetting.instance.touchScale + delta , 1.0f , 1.5f );
+        float scale = Mathf.Clamp( GameSetting.instance.touchScale + delta , GameSetting.MinimumTouchScale , 1.5f );
         GameSetting.instance.touchScale = scale;
         GameTouchLeftUI.instance.transform.localScale = Vector3.one * scale;
         GameTouchRightUI.instance.transform.localScale = Vector3.one * scale;

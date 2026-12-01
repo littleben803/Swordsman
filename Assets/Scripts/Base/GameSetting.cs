@@ -52,6 +52,18 @@ public class GameSetting : SingletonNew< GameSetting >
 	public bool enabledMusic = true;
 	public bool enabledSound = true;
 
+    public static float MinimumTouchScale
+    {
+        get
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            if ( SystemInfo.deviceModel.StartsWith( "iPhone", StringComparison.Ordinal ) )
+                return 1.1f;
+#endif
+            return 1.0f;
+        }
+    }
+
     public float touchScale = 1.0f;
     public bool virtualKeyboardEnabled;
     public bool fastDialogue;
@@ -130,7 +142,7 @@ public class GameSetting : SingletonNew< GameSetting >
 
 	public void load()
 	{
-        touchScale = PlayerPrefs.GetFloat( "touchScale" , 1.0f );
+        touchScale = Mathf.Max( MinimumTouchScale, PlayerPrefs.GetFloat( "touchScale" , 1.0f ) );
         virtualKeyboardEnabled = PlayerPrefs.GetInt( "virtualKeyboardEnabled" , VirtualKeyboardDefault ? 1 : 0 ) != 0;
         fastDialogue = PlayerPrefs.GetInt( "fastDialogue", 0 ) != 0;
         gameSpeedIndex = Mathf.Clamp( PlayerPrefs.GetInt( "gameSpeedIndex", 0 ), 0, 3 );

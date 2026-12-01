@@ -32,6 +32,23 @@ public enum GameAnimationType
 public class GameAnimation : MonoBehaviour
 {
     public bool UI = false;
+    private bool battleEffectUI;
+
+    public void EnableBattleEffectUI()
+    {
+        UI = true;
+        battleEffectUI = true;
+    }
+
+    private void SetUIFrameMaterial( Image image , int type )
+    {
+        image.material = GameMaterialConfig.instance.getMaterial( type );
+        // Type2 derives opacity from RGB, including color in transparent atlas padding.
+        if ( battleEffectUI && type == 2 )
+        {
+            image.useSpriteMesh = true;
+        }
+    }
 
     public int lastUnitID = GameDefine.INVALID_ID;
 
@@ -647,7 +664,7 @@ public class GameAnimation : MonoBehaviour
                     image.sprite = string.IsNullOrEmpty( otherResourcePath )
                         ? SwordsmanHd4xSpriteResolver.Resolve( image.sprite )
                         : SwordsmanHd4xSpriteResolver.Resolve( image.sprite, otherResourcePath );
-                    image.material = GameMaterialConfig.instance.getMaterial( otherGameAnimation.saf1[ otherTextureID ].saf11[ 0 ].textureType );
+                    SetUIFrameMaterial( image , otherGameAnimation.saf1[ otherTextureID ].saf11[ 0 ].textureType );
 
                     //#if UNITY_EDITOR
                     if ( image.sprite == null )
@@ -709,7 +726,7 @@ public class GameAnimation : MonoBehaviour
                     type = 0;
                 }
 
-                image.material = GameMaterialConfig.instance.getMaterial( type );
+                SetUIFrameMaterial( image , type );
 
                 //#if UNITY_EDITOR
                 if ( image.sprite == null )

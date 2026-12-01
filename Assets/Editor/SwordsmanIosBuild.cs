@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -79,6 +80,7 @@ public static class SwordsmanIosBuild
         if ( Directory.Exists( fontFolder ) )
             throw new InvalidOperationException( "Reserved iOS font staging folder already exists." );
 
+        ConfigureIosPlayerTextures();
         RemovePreviousProducts( device );
         string bundlePath = device
             ? SwordsmanHd4xBuild.BuildIosDeviceBundle()
@@ -113,6 +115,58 @@ public static class SwordsmanIosBuild
             SwordsmanHd4xBuild.RemoveStagedPlayerBundle();
             if ( templateSettings != null ) File.WriteAllBytes( templateSettingsPath, templateSettings );
         }
+    }
+
+    [Serializable]
+    private class ArtInventory
+    {
+        public ReferenceMigration referenceMigration;
+    }
+
+    [Serializable]
+    private class ReferenceMigration
+    {
+        public string[] excludedMixedAtlases;
+    }
+
+    private static void ConfigureIosPlayerTextures()
+    {
+        var inventory = JsonUtility.FromJson<ArtInventory>( File.ReadAllText( "docs/static-art-mvp-resources.json" ) );
+        var exclusions = new HashSet<string>( inventory.referenceMigration.excludedMixedAtlases, StringComparer.OrdinalIgnoreCase );
+        if ( exclusions.Count != 48 )
+            throw new InvalidOperationException( "Expected 48 protected mixed atlases in the art inventory." );
+
+        var paths = new List<string>();
+        foreach ( string root in new[] { "Assets/Texture2D", "Assets/Resources/texture", "Assets/Resources/VirtualKeyboard/Bronze" } )
+            paths.AddRange( Directory.GetFiles( root, "*.png", SearchOption.AllDirectories ) );
+        paths.Add( "Assets/Resources/StartupPrototype/PortraitStill.png" );
+
+        int changed = 0;
+        AssetDatabase.StartAssetEditing();
+        try
+        {
+            foreach ( string file in paths )
+            {
+                string path = file.Replace( Path.DirectorySeparatorChar, '/' );
+                if ( exclusions.Contains( path ) ) continue;
+                var importer = AssetImporter.GetAtPath( path ) as TextureImporter;
+                if ( importer == null ) throw new InvalidOperationException( "Missing texture importer: " + path );
+                var ios = importer.GetPlatformTextureSettings( "iPhone" );
+                if ( ios.overridden && ios.format == TextureImporterFormat.ASTC_6x6 && ios.compressionQuality == 100 )
+                    continue;
+                if ( !ios.overridden )
+                    ios.maxTextureSize = importer.GetDefaultPlatformTextureSettings().maxTextureSize;
+                ios.name = "iPhone";
+                ios.overridden = true;
+                ios.format = TextureImporterFormat.ASTC_6x6;
+                ios.compressionQuality = 100;
+                importer.SetPlatformTextureSettings( ios );
+                importer.SaveAndReimport();
+                changed++;
+            }
+        }
+        finally { AssetDatabase.StopAssetEditing(); }
+        Debug.LogFormat( "SWORDSMAN_IOS_PLAYER_TEXTURES changed={0} excluded={1}", changed, exclusions.Count );
     }
 
     private static void StageIosFont( string folder )

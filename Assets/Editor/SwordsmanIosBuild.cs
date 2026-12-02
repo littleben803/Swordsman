@@ -3,6 +3,9 @@ using System.IO;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+#if UNITY_EDITOR_OSX
+using UnityEditor.iOS.Xcode;
+#endif
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -52,16 +55,22 @@ public static class SwordsmanIosBuild
 
     public static void BuildSimulatorChapterTestsAllChapters()
     {
-        BuildChapterTestsAllChapters( false );
+        ExportIosProject( false, true );
     }
 
     public static void BuildDeviceChapterTestsAllChapters()
     {
         SwordsmanSceneValidation.ValidateScenes();
-        BuildChapterTestsAllChapters( true );
+        ExportIosProject( true, true );
     }
 
-    private static void BuildChapterTestsAllChapters( bool device )
+    public static void BuildDeviceRelease()
+    {
+        SwordsmanSceneValidation.ValidateScenes();
+        ExportIosProject( true, false );
+    }
+
+    private static void ExportIosProject( bool device, bool chapterTests )
     {
         ValidateMobileLandscapeOnly();
         PluginImporter importer = AssetImporter.GetAtPath( LegacyInputPlugin ) as PluginImporter;
@@ -81,37 +90,43 @@ public static class SwordsmanIosBuild
             throw new InvalidOperationException( "Reserved iOS font staging folder already exists." );
 
         ConfigureIosPlayerTextures();
-        RemovePreviousProducts( device );
+        string output = chapterTests
+            ? Path.Combine( BuildRoot( device ), "Swordsman-ChapterTests-AllChapters" )
+            : Path.GetFullPath( "Builds/iOS/Release/Swordsman" );
+        if ( chapterTests ) RemovePreviousProducts( device );
         string bundlePath = device
             ? SwordsmanHd4xBuild.BuildIosDeviceBundle()
             : SwordsmanHd4xBuild.BuildIosSimulatorBundle();
         try
         {
             SwordsmanHd4xBuild.StageBundleForPlayer( bundlePath );
-            Directory.CreateDirectory( fixtureFolder );
-            File.Copy( "Assets/ChapterTests/presets.json", fixtureFolder + "/presets.json", false );
-            if ( Directory.Exists( "Assets/ChapterTests/Checkpoints" ) )
+            if ( chapterTests )
             {
-                foreach ( string file in Directory.GetFiles( "Assets/ChapterTests/Checkpoints", "*", SearchOption.AllDirectories ) )
+                Directory.CreateDirectory( fixtureFolder );
+                File.Copy( "Assets/ChapterTests/presets.json", fixtureFolder + "/presets.json", false );
+                if ( Directory.Exists( "Assets/ChapterTests/Checkpoints" ) )
                 {
-                    string name = Path.GetFileName( file );
-                    if ( name != "BattleStart.dat" && name != "BattleStart.json" ) continue;
-                    string target = fixtureFolder + "/Checkpoints" +
-                        file.Substring( "Assets/ChapterTests/Checkpoints".Length );
-                    Directory.CreateDirectory( Path.GetDirectoryName( target ) );
-                    File.Copy( file, target, false );
+                    foreach ( string file in Directory.GetFiles( "Assets/ChapterTests/Checkpoints", "*", SearchOption.AllDirectories ) )
+                    {
+                        string name = Path.GetFileName( file );
+                        if ( name != "BattleStart.dat" && name != "BattleStart.json" ) continue;
+                        string target = fixtureFolder + "/Checkpoints" +
+                            file.Substring( "Assets/ChapterTests/Checkpoints".Length );
+                        Directory.CreateDirectory( Path.GetDirectoryName( target ) );
+                        File.Copy( file, target, false );
+                    }
                 }
             }
             string[] stagedScenes = StageIosScenes( sceneFolder );
             StageIosFont( fontFolder );
             AssetDatabase.Refresh( ImportAssetOptions.ForceSynchronousImport );
-            BuildIosPlayer( stagedScenes, device );
+            BuildIosPlayer( stagedScenes, device, chapterTests, output );
         }
         finally
         {
             AssetDatabase.DeleteAsset( fontFolder );
             AssetDatabase.DeleteAsset( sceneFolder );
-            AssetDatabase.DeleteAsset( fixtureFolder );
+            if ( chapterTests ) AssetDatabase.DeleteAsset( fixtureFolder );
             SwordsmanHd4xBuild.RemoveStagedPlayerBundle();
             if ( templateSettings != null ) File.WriteAllBytes( templateSettingsPath, templateSettings );
         }
@@ -249,11 +264,9 @@ public static class SwordsmanIosBuild
             ( device ? "Device" : "Simulator" ) + " removed previous Xcode project and DerivedData" );
     }
 
-    private static void BuildIosPlayer( string[] stagedScenes, bool device )
+    private static void BuildIosPlayer( string[] stagedScenes, bool device, bool chapterTests, string output )
     {
-        string buildRoot = BuildRoot( device );
-        string output = Path.Combine( buildRoot, "Swordsman-ChapterTests-AllChapters" );
-        Directory.CreateDirectory( buildRoot );
+        Directory.CreateDirectory( Path.GetDirectoryName( output ) );
         string settingsPath = Path.GetFullPath( Path.Combine( Application.dataPath,
             "../ProjectSettings/ProjectSettings.asset" ) );
         byte[] originalSettings = File.ReadAllBytes( settingsPath );
@@ -261,6 +274,15 @@ public static class SwordsmanIosBuild
         AppleMobileArchitectureSimulator oldArchitecture = PlayerSettings.iOS.simulatorSdkArchitecture;
         bool oldSplash = PlayerSettings.SplashScreen.show;
         bool oldUnityLogo = PlayerSettings.SplashScreen.showUnityLogo;
+#if UNITY_EDITOR_OSX
+        PBXProject previous = null;
+        string existingProject = PBXProject.GetPBXProjectPath( output );
+        if ( !chapterTests && File.Exists( existingProject ) )
+        {
+            previous = new PBXProject();
+            previous.ReadFromFile( existingProject );
+        }
+#endif
         BuildReport report;
         try
         {
@@ -274,8 +296,8 @@ public static class SwordsmanIosBuild
                 scenes = stagedScenes,
                 locationPathName = output,
                 target = BuildTarget.iOS,
-                options = BuildOptions.Development | BuildOptions.CompressWithLz4,
-                extraScriptingDefines = device
+                options = chapterTests ? BuildOptions.Development | BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4,
+                extraScriptingDefines = !chapterTests ? new[] { "SWORDSMAN_FIREBASE_ANALYTICS" } : device
                     ? new[] { "SWORDSMAN_CHAPTER_TESTS" }
                     : new[] { "SWORDSMAN_CHAPTER_TESTS", "SWORDSMAN_IOS_SIMULATOR" },
             } );
@@ -295,5 +317,81 @@ public static class SwordsmanIosBuild
             summary.totalWarnings, summary.outputPath );
         if ( summary.result != BuildResult.Succeeded )
             throw new InvalidOperationException( "iOS Xcode project build failed: " + summary.result );
+#if UNITY_EDITOR_OSX
+        string infoPath = Path.Combine( output, "Info.plist" );
+        var info = new PlistDocument();
+        info.ReadFromFile( infoPath );
+        if ( !chapterTests )
+        {
+            info.root.SetString( "CFBundleDisplayName", "$(INFOPLIST_KEY_CFBundleDisplayName)" );
+            info.root.SetString( "CFBundleIdentifier", "$(PRODUCT_BUNDLE_IDENTIFIER)" );
+            info.root.SetString( "CFBundleShortVersionString", "$(MARKETING_VERSION)" );
+            info.root.SetString( "CFBundleVersion", "$(CURRENT_PROJECT_VERSION)" );
+        }
+        info.root.SetBoolean( "ITSAppUsesNonExemptEncryption", false );
+        info.WriteToFile( infoPath );
+        if ( !chapterTests ) ConfigureReleaseProject( output, previous );
+#else
+        if ( !chapterTests ) throw new PlatformNotSupportedException( "Export the iOS Release from macOS." );
+#endif
     }
+
+#if UNITY_EDITOR_OSX
+    private static void ConfigureReleaseProject( string output, PBXProject previous )
+    {
+        const string plist = "GoogleService-Info.plist";
+        const string bridge = "SwordsmanFirebaseAnalytics.mm";
+        string configPath = Path.Combine( "Builds/Tools/Firebase", plist );
+        var config = new PlistDocument();
+        config.ReadFromFile( configPath );
+
+
+        File.Copy( configPath, Path.Combine( output, plist ), true );
+        File.Copy( Path.Combine( "scripts/firebase-analytics/Sources/SwordsmanFirebaseAnalytics", bridge ),
+            Path.Combine( output, bridge ), true );
+        var project = new PBXProject();
+        string projectPath = PBXProject.GetPBXProjectPath( output );
+        project.ReadFromFile( projectPath );
+        var defaults = new Dictionary<string, string> {
+            { "INFOPLIST_KEY_CFBundleDisplayName", "神魔至尊传" },
+            { "PRODUCT_BUNDLE_IDENTIFIER", PlayerSettings.GetApplicationIdentifier( UnityEditor.Build.NamedBuildTarget.iOS ) },
+            { "MARKETING_VERSION", PlayerSettings.bundleVersion },
+            { "CURRENT_PROJECT_VERSION", PlayerSettings.iOS.buildNumber }
+        };
+        string appTarget = project.GetUnityMainTargetGuid();
+        foreach ( string name in project.BuildConfigNames() )
+        {
+            string current = project.BuildConfigByName( appTarget, name );
+            if ( string.IsNullOrEmpty( current ) ) continue;
+            string old = previous?.BuildConfigByName( previous.GetUnityMainTargetGuid(), name );
+            foreach ( var setting in defaults )
+            {
+                string value = string.IsNullOrEmpty( old ) ? null : previous.GetBuildPropertyForConfig( old, setting.Key );
+                project.SetBuildPropertyForConfig( current, setting.Key, string.IsNullOrEmpty( value ) ? setting.Value : value );
+            }
+        }
+        string release = project.BuildConfigByName( appTarget, "Release" );
+        if ( config.root["BUNDLE_ID"].AsString() != project.GetBuildPropertyForConfig( release, "PRODUCT_BUNDLE_IDENTIFIER" ) )
+            throw new InvalidOperationException( "Firebase Apple configuration must match the Release target Bundle ID." );
+        string framework = project.GetUnityFrameworkTargetGuid();
+        project.AddFileToBuild( project.GetUnityMainTargetGuid(), project.AddFile( plist, plist ) );
+        string bridgeGuid = project.AddFile( bridge, bridge );
+        project.AddFileToBuild( framework, bridgeGuid );
+        project.SetCompileFlagsForFile( framework, bridgeGuid, new List<string> { "-fmodules", "-fcxx-modules" } );
+        string package = project.AddRemotePackageReferenceAtVersion(
+            "https://github.com/firebase/firebase-ios-sdk.git", "13.2.0" );
+        project.AddRemotePackageFrameworkToProject( framework, "FirebaseAnalyticsCore", package, false );
+        project.SetBuildProperty( framework, "CLANG_ENABLE_MODULES", "YES" );
+        project.UpdateBuildProperty( framework, "OTHER_LDFLAGS", new[] { "-ObjC" }, Array.Empty<string>() );
+        // SwiftPM builds these SDK resource bundles for UnityFramework. Embed them in the host app.
+        project.AddShellScriptBuildPhase( project.GetUnityMainTargetGuid(), "Embed Firebase resource bundles", "/bin/sh",
+            @"set -eu
+test -d ""$BUILT_PRODUCTS_DIR/Firebase_FirebaseCore.bundle""
+for bundle in ""$BUILT_PRODUCTS_DIR""/Firebase_*.bundle ""$BUILT_PRODUCTS_DIR""/GoogleUtilities_*.bundle ""$BUILT_PRODUCTS_DIR""/Promises_*.bundle ""$BUILT_PRODUCTS_DIR""/nanopb_*.bundle; do
+    [ -d ""$bundle"" ] || continue
+    /usr/bin/ditto ""$bundle"" ""$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$(basename ""$bundle"")""
+done" );
+        project.WriteToFile( projectPath );
+    }
+#endif
 }

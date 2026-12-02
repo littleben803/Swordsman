@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <TargetConditionals.h>
 @import FirebaseCore;
 @import FirebaseAnalytics;
 
@@ -10,6 +11,14 @@ static void SwordsmanOnMain(dispatch_block_t block) {
 extern "C" void SwordsmanAnalyticsInitialize(void) {
     SwordsmanOnMain(^{
         if (![FIRApp defaultApp]) [FIRApp configure];
+#if TARGET_OS_OSX
+        NSString *platform = @"macos";
+#elif TARGET_OS_IOS
+        NSString *platform = @"ios";
+#else
+#error Unsupported Swordsman Analytics platform
+#endif
+        [FIRAnalytics setDefaultEventParameters:@{@"client_platform": platform}];
     });
 }
 

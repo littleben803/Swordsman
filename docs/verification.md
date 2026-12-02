@@ -1083,3 +1083,11 @@ Debug/Development Player构建未运行，当前运行包仍含“主页”字�
 ## 2026-11-25 设置弹窗截图与虚拟键盘核对
 
 设置弹窗的旧验证截图出现红色 X/Y 和旧按钮，是因为编辑器保留了虚拟键盘开启偏好，且 `GameVirtualKeyboardSkin.ApplyRight` 使用已失效的内置字体名 `Arial.ttf`，初始化中断，留下部分旧控件。已改用 Unity 6000 的 `LegacyRuntime.ttf`；弹窗验证临时关闭虚拟键盘并在结束时恢复原值。版本小字改为 12 号字配 0.5 倍 RectTransform 缩放，避免直接以 6 号字渲染发虚。`Logs/macos-updater-20261125/settings-version-validation.log` 的 Unity PlayMode 验证通过，四场景 `missingScripts=0`；同目录 `settings-version-validation/simplified.png` 为无虚拟按钮的设置截图，`keyboard-enabled-settings.png` 证明开启后为当前铜色 A/B，且设置页没有 X/Y。既有 `SwordsmanVirtualKeyboardSkinValidation` 仍按旧 230×230 方向盘尺寸断言，已在首项失败；本轮使用弹窗专项验证检查相关按钮，未将旧验证器失败表述为产品回归。Player/Debug 包尚未重建，正式包实际显示仍需构建后核对。
+
+## 2026-12-01 iOS Release 真机归档
+
+Unity 入口 `SwordsmanIosBuild.BuildDeviceRelease` 用当前四场景、iOS 纹理覆盖和高清 Bundle 导出至 `Builds/iOS/Release/Swordsman/Unity-iPhone.xcodeproj`，不启用 Development 或章节测试宏。选择 `Unity-iPhone` scheme、通用 iOS 真机目标和已有签名 Team，使用 Release 配置 Archive。章节测试工程继续有独立入口。
+
+已生成 `Builds/iOS/Release/Swordsman-1.0.0-1.xcarchive`。Archive 和归档 App 的版本均为 1.0.0 (1)，严格签名校验通过。使用归档中的开发签名 App 按历史 ZIP level 6 口径封装的本地 IPA 为 1,596,242,088 字节。高清 Bundle 和视频容器哈希与验收基线一致，归档无章节测试数据。记录见 `Logs/ios-release-1.0.0-1/`。
+
+iOS Release 的主应用身份字段以现有 Xcode 工程 `Unity-iPhone → General → Identity` 为准。Info.plist 引用目标的显示名称、Bundle ID、Version、Build 设置；Unity 重新导出到同一工程时按配置保留这四项。首次导出到空目录时使用默认值。已有 Archive 保留归档时的版本。

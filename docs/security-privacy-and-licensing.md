@@ -1,11 +1,11 @@
 # 安全、隐私与授权边界
 
 - 更新日期：2026-11-26
-- 状态：用户已确认游戏改编授权、发行规划及 macOS Release 的 Firebase Analytics 接入；授权文件范围、第三方许可及正式发行配置仍待核对
+- 状态：用户已确认游戏改编授权、发行规划及 macOS 与 iOS Release 的 Firebase Analytics 接入；授权文件范围、第三方许可及正式发行配置仍待核对
 
 ## 总体原则
 
-当前主要目标平台是 macOS，移动端规划为海外发行。旧 iOS 激活与 IAP、Android 激活、调试战斗存档传输和错误日志上传均已按用户决定从源码和场景移除，尚待新构建验证。云存档已于2026-11-12移除。用户已授权 macOS 官网 Release 接入 Firebase Analytics；Crashlytics 和 iOS Analytics 仍需独立接入与验证。
+当前主要目标平台是 macOS，移动端规划为海外发行。旧 iOS 激活与 IAP、Android 激活、调试战斗存档传输和错误日志上传均已按用户决定从源码和场景移除，尚待新构建验证。云存档已于2026-11-12移除。用户已授权 macOS 官网和 iOS Release 接入 Firebase Analytics；Crashlytics 尚未接入。
 
 未经用户明确授权：
 
@@ -17,9 +17,15 @@
 
 Development Build 当前启用了 `AllowDebugging`，运行时会打开托管调试监听并发送 Unity Player discovery 组播。这只允许用于受控的本地开发环境；发布构建必须关闭 Development Build/Script Debugging 并重新检查网络行为。
 
-## Firebase Analytics（macOS 官网 Release）
+## iOS 加密出口声明（2026-12-01）
 
-2026-11-26 用户授权使用 Firebase Apple 原生 `FirebaseAnalyticsCore` 13.2.0，通过本机动态库 Bridge 接入 macOS 官网 Release。Unity Editor、Development 构建和 iOS 导出当前不启用。配置文件保存在被 Git 忽略的 `Builds/Tools/Firebase/GoogleService-Info.plist`，构建时复制进应用；仓库只保存桥接源码和 SwiftPM 版本锁，不提交配置、SDK 二进制或用户数据。`FirebaseAnalyticsCore` 不包含广告标识符支持；没有设置用户 ID，也没有把存档、输入文本、设备序列号作为自定义事件参数。SDK 自身仍会采集用于分析的安装/应用实例标识、设备及应用信息、会话等数据，并向 Firebase/Google 发送；地区统计以 SDK 的地理推断为准。隐私政策及适用平台的隐私申报应覆盖实际 SDK 自动采集和网络传输，不能只列下表自定义事件。
+当前 iOS 导出在主 App 的 Info.plist 写入布尔值 `ITSAppUsesNonExemptEncryption = NO`。判断依据为当前游戏功能、Unity 对基础 iOS 运行时的豁免说明、Firebase Analytics 的 HTTPS 传输，以及游戏存档的 GZip 压缩和 SHA-256 完整性校验。Release 二进制含 UnityTLS/mbedTLS，不能将该字段解释为二进制不含加密代码。后续引入新的加密用途或第三方 SDK 时按实际构建重新评估。已上传的构建沿用原声明。
+
+## Firebase Analytics（macOS 官网与 iOS Release）
+
+2026-11-26 用户授权使用 Firebase Apple 原生 `FirebaseAnalyticsCore` 13.2.0，通过本机动态库 Bridge 接入 macOS 官网 Release。Unity Editor 和章节测试 Development 构建不启用。配置文件保存在被 Git 忽略的 `Builds/Tools/Firebase/GoogleService-Info.plist`，构建时复制进应用；仓库只保存桥接源码和 SwiftPM 版本锁，不提交配置、SDK 二进制或用户数据。`FirebaseAnalyticsCore` 不包含广告标识符支持；没有设置用户 ID，也没有把存档、输入文本、设备序列号作为自定义事件参数。SDK 自身仍会采集用于分析的安装/应用实例标识、设备及应用信息、会话等数据，并向 Firebase/Google 发送；地区统计以 SDK 的地理推断为准。隐私政策及适用平台的隐私申报应覆盖实际 SDK 自动采集和网络传输，不能只列下表自定义事件。
+
+2026-12-01 起，iOS Release 导出复用同一 Apple 应用注册与配置，将 `FirebaseAnalyticsCore` 13.2.0 链入 UnityFramework。两端的原生桥在初始化时设置默认事件参数 `client_platform`，原生 macOS 为 `macos`，iOS 构建为 `ios`。因此可在共用的 `game_launch` 上统计各客户端的启动次数。GA4 管理 → 自定义定义中，将 `client_platform` 注册为事件范围自定义维度；在探索中用该维度分行，将事件名称筛选为 `game_launch`，指标选事件数。旧版 macOS 没有该参数。用 Xcode 的 Run 参数 `-FIRDebugEnabled` 在 Firebase Analytics DebugView 展开启动事件可核验参数，验证后用 `-FIRDebugDisabled` 关闭。iOS 隐私披露需包括此版本启用的分析采集。
 
 | 事件名 | 触发条件 |
 | --- | --- |

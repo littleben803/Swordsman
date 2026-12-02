@@ -109,24 +109,7 @@ public static partial class SwordsmanHd4xBuild
             if ( !reusable )
             {
                 Directory.CreateDirectory( Path.GetDirectoryName( bundlePath ) );
-                var names = new List<string>();
-                var addresses = new List<string>();
-                foreach ( HdCacheInput input in inputs )
-                {
-                    names.Add( GetHdCacheAssetPath( input.asset.stagingPath ) );
-                    addresses.Add( input.asset.stagingPath.ToLowerInvariant() );
-                }
-                BuildAssetBundleOptions options = BuildAssetBundleOptions.ChunkBasedCompression;
-                // An unproven/invalid output must not inherit Unity's old bundle build cache.
-                if ( previous == null || previous.version != HdCacheVersion ||
-                    previous.unityVersion != Application.unityVersion || previous.recipeHash != recipe ||
-                    ( previous.inputsHash == fingerprint && File.Exists( bundlePath ) ) )
-                    options |= BuildAssetBundleOptions.ForceRebuildAssetBundle;
-                AssetBundleManifest built = BuildPipeline.BuildAssetBundles(
-                    Path.GetDirectoryName( bundlePath ),
-                    new[] { new AssetBundleBuild { assetBundleName = BundleName, assetNames = names.ToArray(), addressableNames = addresses.ToArray() } },
-                    options, BuildTarget.StandaloneOSX );
-                if ( built == null ) throw new InvalidOperationException( "HD AssetBundle build failed." );
+                BuildMacBc7Bundle( inputs, bundlePath );
             }
             ValidateBuiltBundle( bundlePath );
             var records = new List<HdCacheEntry>();
@@ -146,6 +129,39 @@ public static partial class SwordsmanHd4xBuild
         return bundlePath;
     }
 
+    static void BuildMacBc7Bundle( List<HdCacheInput> inputs, string destination )
+    {
+        string listing = GetAbsoluteProjectPath( HdCacheRoot + "/mac-bc7-inputs.tsv" );
+        Directory.CreateDirectory( Path.GetDirectoryName( listing ) );
+        var lines = new List<string>( inputs.Count );
+        foreach ( HdCacheInput input in inputs )
+            lines.Add( GetHdCacheAssetPath( input.asset.stagingPath ) + "\t" +
+                input.asset.stagingPath.ToLowerInvariant() + "\t" + input.asset.approvedSha256 );
+        File.WriteAllLines( listing, lines );
+        string python = Environment.GetEnvironmentVariable( "SWORDSMAN_PILLOW_PYTHON" );
+        if ( string.IsNullOrEmpty( python ) ) python = "/opt/miniconda3/bin/python";
+        var start = new System.Diagnostics.ProcessStartInfo( python,
+            "scripts/build_macos_bc7.py \"" + EditorApplication.applicationPath + "\" \"" + listing + "\"" )
+            { UseShellExecute = false };
+        using ( var child = System.Diagnostics.Process.Start( start ) )
+        {
+            child.WaitForExit();
+            if ( child.ExitCode != 0 ) throw new InvalidOperationException(
+                "macOS BC7 import failed. See Logs/macos-bc7-import.log." );
+        }
+        string candidate = GetAbsoluteProjectPath( "Library/SwordsmanMacBC7/macos/" + BundleName );
+        ValidateBuiltBundle( candidate );
+        string output = Path.GetDirectoryName( destination );
+        foreach ( string name in new[] { BundleName + ".manifest", "macos", "macos.manifest", BundleName } )
+        {
+            string target = Path.Combine( output, name );
+            string temp = target + ".tmp";
+            File.Copy( Path.Combine( Path.GetDirectoryName( candidate ), name ), temp, true );
+            if ( File.Exists( target ) ) File.Replace( temp, target, null );
+            else File.Move( temp, target );
+        }
+    }
+
     static string GetHdCacheRecipeHash()
     {
         string source = File.ReadAllText( GetAbsoluteProjectPath( "Assets/Editor/SwordsmanHd4xBuild.cs" ) );
@@ -154,7 +170,9 @@ public static partial class SwordsmanHd4xBuild
         int last = source.IndexOf( "    static void ValidateStaticBundleAssets(", first, StringComparison.Ordinal );
         if ( first < 0 || last < 0 ) throw new InvalidOperationException( "Cannot identify the HD importer recipe." );
         // Per-asset declarations are deliberately excluded so one new image does not invalidate every importer.
-        return HashHdCacheText( source.Substring( first, last - first ) +
+        return HashHdCacheText( File.ReadAllText( GetAbsoluteProjectPath( "scripts/build_macos_bc7.py" ) ) +
+            File.ReadAllText( GetAbsoluteProjectPath( "scripts/SwordsmanMacBc7Bundle.cs" ) ) +
+            source.Substring( first, last - first ) +
             File.ReadAllText( GetAbsoluteProjectPath( "Assets/Editor/SwordsmanHd4xBuildCache.cs" ) ) +
             File.ReadAllText( GetAbsoluteProjectPath( "Assets/Editor/SwordsmanHd4xSourceGeometry.cs" ) ) );
     }

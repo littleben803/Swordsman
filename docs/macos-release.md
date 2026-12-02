@@ -12,7 +12,7 @@
 
 Firebase Apple 原生 SDK 由 `scripts/firebase-analytics/Package.swift` 锁定版本，`scripts/prepare_macos_firebase.sh` 在固定 `SwordsmanMacBuild.BuildReleasePlayer` 入口构建双架构 Bridge。该入口为 Release 设置编译宏，并在 Unity 输出应用后复制动态库、SwiftPM 资源包及 `GoogleService-Info.plist`，重新编译 `scripts/macos_menu_bar.mm`。菜单栏小窗本来也是这个构建入口从仓库源码和本地美术素材重新生成，因此正常通过此入口重建 macOS Release 不会冲掉这两项能力。若直接使用 Unity 的普通 Build 按钮或其他构建入口，不能据此认定产物带有 Firebase、Sparkle 和小窗，应按包内文件与实际运行重新核对。
 
-配置文件与 SDK 缓存放在被 Git 忽略的 `Builds/Tools/Firebase/`。换机器或清理 `Builds/` 后，需将同一 macOS Firebase Apple 应用的配置文件重新放到此目录，首次构建需要联网获取锁定的 SDK 依赖；缺少配置时固定入口会在 Player 构建前失败，不静默产出无埋点 Release。`scripts/firebase-analytics/` 中的桥接源码与版本锁随仓库保留。iOS 目前没有接入 Firebase；未来可在同一个 Firebase 项目中另注册 iOS App，使用该平台配置和 Unity iOS 导出后的自动化 Xcode 后处理。手工改导出的 Xcode 工程会在下次重新导出时丢失。
+配置文件与 SDK 缓存放在被 Git 忽略的 `Builds/Tools/Firebase/`。换机器或清理 `Builds/` 后，需将同一 macOS Firebase Apple 应用的配置文件重新放到此目录，首次构建需要联网获取锁定的 SDK 依赖；缺少配置时固定入口会在 Player 构建前失败，不静默产出无埋点 Release。`scripts/firebase-analytics/` 中的桥接源码与版本锁随仓库保留。2026-12-01 起，iOS Release 通过 Unity 导出脚本复用该配置和原生桥；两端以事件参数 `client_platform` 区分。手工改导出的 Xcode 工程会在下次重新导出时丢失。
 
 事件口径及隐私边界见 [安全与隐私文档](security-privacy-and-licensing.md)。`1.0.2 (1)` 已完成 Unity Release 构建、包内组件核对、公证与 R2 发布；实际启动、Firebase DebugView/控制台事件及旧客户端升级仍待人工验收。此前 b3 的测试结果不能代替本版运行验收。
 
@@ -96,3 +96,7 @@ Cloudflare 存储桶、自定义域名和本机限桶 S3 凭据已由用户配�
 2026-11-27：修复标题场景序列化文案与源码不一致，`GameStringData.data` 的“新章初始”“游戏设置”和通关邀请文案已同步；通关事件不再追加随机码。重新构建官网 Release `1.0.5 (2)`，四场景校验 `missingScripts=0`，Unity 构建 `Succeeded`、0 错误、0 警告；应用短版本 `1.0.5`、显示 Build `2`、Sparkle 内部版本 `100.5.2`。Developer ID 签名、Apple 公证受理号 `5fa46cfc-e7b2-44ad-9671-d2325661d119` 的 `Accepted`、DMG 贴票、应用及 DMG Gatekeeper 校验均通过。最终文件 `Builds/macOS/Release/Swordsman-Heavens-Fall_macOS_direct_v1.0.5_b2_universal.dmg` 为 3,579,124,364 B，SHA-256 `3e5976206d11671082a0dcd694b3bbe088fac70e3d919c4b2bfe2abb7ba041b7`；本地 appcast 已生成，版本、URL、长度与签名字段核对通过。公证时关闭 Wi-Fi 三项系统代理并清除代理环境变量，监测未发现代理重新开启，结束后恢复原开启状态。本轮未上传 R2；新版文案和线上升级仍待用户实机验证。
 
 2026-11-27：修复菜单栏小窗检查更新时图标、菊花和文字变暗不可见的问题。检查期间保留白色文案，使用固定在按钮中心的白色 Core Animation 菊花；按钮仍禁用以防重复请求。本地 AppKit 底栏预览连续三帧确认菊花位于按钮内，预览不代替正式应用实机验收。重新构建官网 Release `1.0.5 (3)`，Unity 日志 `Logs/macos-release-20261127/release-build-1.0.5-3.log` 为 `Succeeded`、0 错误、0 警告；应用显示 Build `3`、Sparkle 内部版本 `100.5.3`。签名、公证受理号 `b9452343-b31a-4d96-bf52-a5d823dc35a2` 的 `Accepted`、贴票及 Gatekeeper 检查通过。最终文件 `Builds/macOS/Release/Swordsman-Heavens-Fall_macOS_direct_v1.0.5_b3_universal.dmg` 为 3,579,122,167 B，SHA-256 `fba43dcfdded36b1a382a85e6b35302bb36df10b85a7d914ff6adf144c7d6195`。Apple 公证期间 Wi-Fi 三项系统代理关闭，监测未见意外开启，结束后恢复原开启状态。此轮未上传 R2，线上升级与小窗实际显示待用户验收。
+
+## 2026-12-01 官网 Release 1.0.6 (1)
+
+固定 Release 入口构建成功，0 错误、8 条警告。显示 Build 1，Sparkle 内部版本 100.6.1，Universal，最低 macOS 12.0。Apple 已接受公证并装订 DMG 票据。只读挂载后验证了应用版本、签名、Gatekeeper 及高清资源，包内 BC7 容器与已验收 Development 包逐字节一致。最终 DMG 为 2,163,298,127 字节，SHA-256 为 `dfcd18503bdf1735bde3c254341a544f55e954c6e49f2c7578bf9580175dae64`。本地 appcast 已签名并校验。公证连接监测到的出口为 en0，退出后 Wi-Fi 的 HTTP、HTTPS、SOCKS 代理均已核实恢复开启。交付时待用户上传 R2 并更新 latest.dmg 的 302 目标。证据见 `Logs/macos-release-1.0.6-b1/verified.json`。

@@ -1,4 +1,30 @@
 {
+  "macOSBc7Development": {
+    "date": "2026-12-01",
+    "format": "BC7",
+    "platform": "StandaloneOSX",
+    "textures": 1819,
+    "paddedImportCopies": 732,
+    "comparedSpriteRecords": 2329,
+    "differentSpriteRecords": 0,
+    "developmentAppBytes": 2539581424,
+    "developmentHdContainerBytes": 921767756,
+    "bundleBytes": 1020067766,
+    "developmentBuildSucceeded": true,
+    "staticSmokePassed": true,
+    "packagedCheckpointSmokeStages": [
+      17,
+      29
+    ],
+    "batchSceneTitleAssertionFailures": [
+      17,
+      29
+    ],
+    "releaseDmgBuilt": false,
+    "userVisualAcceptanceStages": [17, 29],
+    "fullSetUserVisualAcceptance": "pending",
+    "evidence": "Logs/macos-bc7-rollout"
+  },
   "runtimeCompressionRevision": {
     "date": "2026-11-25",
     "status": "实验与正式Development包均已获用户真机视觉GO，沿用当前混合压缩方案；Release尚未重建",

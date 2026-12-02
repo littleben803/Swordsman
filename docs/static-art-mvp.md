@@ -32,6 +32,12 @@ iOS 真机和模拟器的高清 Bundle 使用 LZ4 分块压缩。全部 1819 项
 
 当前 macOS Development 包已使用此方案。现有 Release 应用及 DMG 仍是压缩接入前的产物；下一次 Release 必须重新构建、签名、公证并验证新包，详见 [macOS 发布流程](macos-release.md)。
 
+### macOS 高清 Bundle 的 BC7 编码（2026-12-01）
+
+macOS 的 Development 和官网 Release 构建共用 BC7 高清 Bundle。构建目标仍为 macOS 12.0，Unity 版本为 6000.3.28f1。源 PNG 准入和共享导入缓存沿用上面的流程。macOS 编码只处理高清白名单，并沿用原 Bundle 的地址、Sprite 命名、切片、PPU 与锚点。
+
+构建器在 `Library/SwordsmanMacBC7` 内准备独立导入工程。PNG 尺寸对齐 4×4 块，必要时只在上方、右侧复制边缘像素，保留 Unity 左下原点。单 Sprite 需要补边时在派生 importer 中以原宽高建立同名显式切片，保留原 Sprite 文件 ID。独立工程使用当前 Unity Editor 构建 LZ4 Bundle，回读全部纹理检查 BC7 及预期尺寸，主工程按白名单验证 Sprite 几何后接入原有 Player 构建和 LZFSE 流程。处理 PNG 使用本机已有 Pillow，默认 Python 为 `/opt/miniconda3/bin/python`，可通过 `SWORDSMAN_PILLOW_PYTHON` 指定。隔离导入日志位于 `Logs/macos-bc7-import.log`。
+
 ## 2026-11-18 新章开场更新版v2已交付
 
 用户后续提供 `/Users/ideabox/Desktop/11月18日.mp4`，授权原位替换并重建。当前Movie_00 SHA256为 `6c8dba3d0dd8a54ef162c3a8620071a5d5764cee7b51997aaec302bc32099edb`，1280×800、30fps、2294帧；视频76.466667秒、音轨/容器76.532971秒。本轮只换视频及交付记录，原.meta、上一版高清输出适配、全部其他视频、代码、场景和工程配置保持。唯一入口构建Succeeded、0错误/0警告，1031.406秒；包内视频逐字节SHA、签名及1819静态资源/472探针/2005图集探针通过。实际1280×800窗口确认新版山峦播放及自然结束进入第零幕洞窟对话，测试进程正常退出，最终音效观感待用户确认。证据 `Logs/movie00-opening-v2-20261118/`，当前机器状态见 `storyOpeningVideoHdRevision`。下节为上一版交付记录。

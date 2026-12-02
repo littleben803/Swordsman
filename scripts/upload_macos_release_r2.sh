@@ -49,7 +49,9 @@ dmg_name="Swordsman-Heavens-Fall_macOS_direct_v${version}_b${build}_universal.dm
 dmg="$release_dir/$dmg_name"
 feed="$release_dir/appcast.xml"
 [[ -f "$dmg" ]] || { print -u2 "Notarized DMG is missing: $dmg"; exit 1; }
-status '[1/7] 正在校验公证 DMG（约 3.3 GB，可能需要几十秒）…'
+new_bytes="$(stat -f '%z' "$dmg")"
+dmg_gb="$(LC_ALL=C awk -v bytes="$new_bytes" 'BEGIN {printf "%.2f", bytes / 1000000000}')"
+status "[1/7] 正在校验公证 DMG（${dmg_gb} GB，${new_bytes} 字节）…"
 run_with_heartbeat '公证 DMG 校验' spctl --assess --type open --context context:primary-signature "$dmg"
 
 # Regenerate the feed from this exact notarized DMG. The helper verifies its
@@ -57,7 +59,6 @@ run_with_heartbeat '公证 DMG 校验' spctl --assess --type open --context cont
 status '[2/7] 正在生成并验证 Sparkle appcast（需要再次读取整个 DMG）…'
 run_with_heartbeat 'Sparkle appcast 签名' python3 "$repo_root/scripts/create_macos_appcast.py" "$dmg"
 
-new_bytes="$(stat -f '%z' "$dmg")"
 python3 - "$plist" "$feed" "$dmg_name" "$new_bytes" "$internal" <<'PY'
 import plistlib, sys, xml.etree.ElementTree as ET
 plist, feed, name, size, internal = sys.argv[1:]
